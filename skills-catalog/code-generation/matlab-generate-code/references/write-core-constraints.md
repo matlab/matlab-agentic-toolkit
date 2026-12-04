@@ -8,7 +8,7 @@ Place `%#codegen` immediately after the function signature. Enables the Code Ana
 
 ```matlab
 function y = myFilter(x, coeffs) %#codegen
-    % Function body
+    y = filter(coeffs, 1, x);
 end
 ```
 
@@ -25,27 +25,20 @@ end
 
 Generate p-file with `pcode myAlgorithm.m`. Distribute only the `.p` file.
 
-## 3. Numeric Literals Default to Double
-
-All numeric literals default to `double`. Cast explicitly for intended types to avoid unnecessary float ops in generated code.
-
-```matlab
-y = x + 0;              % double arithmetic even if x is single or integer
-y = x + single(0);      % single arithmetic
-count = count + uint32(1);  % integer arithmetic, no float conversion
-```
-
-## 4. Define Type and Size Before Use
+## 3. Define Type and Size Before Use
 
 Every variable must have its class and size determined before first use. The code generator infers size from the first fixed-size assignment — it locks in the size.
 
 ```matlab
+%#codegen
 % GOOD: type and size clear
 y = zeros(1, 100);
 for i = 1:100
     y(i) = computeValue(i);
 end
+```
 
+```matlab
 % BAD: type/size ambiguous — y grows dynamically
 for i = 1:100
     y(i) = computeValue(i);
@@ -55,16 +48,20 @@ end
 If size may vary, declare `coder.varsize` BEFORE first assignment:
 
 ```matlab
+%#codegen
 coder.varsize('x', [1 10]);
 x = zeros(1, 3);
-x = zeros(1, 10);  % OK: within declared bounds
+if n > 3
+    x = zeros(1, 10);  % OK: within declared bounds
+end
 ```
 
-## 5. Preallocate Arrays
+## 4. Preallocate Arrays
 
 Never grow arrays inside loops. Preallocate immediately before the loop.
 
 ```matlab
+%#codegen
 % GOOD
 result = zeros(n, m);
 for i = 1:n
@@ -72,7 +69,9 @@ for i = 1:n
         result(i, j) = compute(i, j);
     end
 end
+```
 
+```matlab
 % BAD — dynamic growth
 result = [];
 for i = 1:n
@@ -86,7 +85,7 @@ end
 - No unbounded `coder.varsize('x')` — always provide upper bounds
 - All array sizes must be determinable at compile time or bounded
 
-## 6. Normalize Input Shape Without Reshaping the Original
+## 5. Normalize Input Shape Without Reshaping the Original
 
 When a function accepts inputs in multiple shapes (row vector, column vector, matrix), do not reshape the original variable. Instead, create a new local variable with a consistent shape. This avoids dimension mismatch errors while preserving API flexibility.
 
@@ -120,7 +119,7 @@ function result = convert(input) %#codegen
 end
 ```
 
-## 7. Dimension-Wise Size Inference
+## 6. Dimension-Wise Size Inference
 
 Codegen infers variable sizes **per dimension independently**. If a variable is `1000x1` on one path and `1x1000` on another, inferred size is `1000x1000` — may blow the stack.
 
@@ -131,41 +130,56 @@ if flag
 else
     x = zeros(1, 1000);    % second dim = 1000
 end
+```
 
+```matlab
+%#codegen
 % GOOD: consistent shape
 x = zeros(n, 1);  % same dimensions across paths
 ```
 
 **Fix:** Keep dimensions consistent across branches, or use `coder.varsize` with tight bounds.
 
-## 8. No Type Reassignment
+## 7. No Type Reassignment
 
 One variable = one type, one size category. Cannot change class or complexity after first assignment.
 
 ```matlab
 % BAD
-x = 5; x = 'hello';  % codegen error — type changed
+x = 5;
+y = x + 1;
+x = 'hello';  % codegen error — type changed
+```
 
+```matlab
+%#codegen
 % GOOD
-count = 5; label = 'hello';
+count = 5;
+label = 'hello';
 ```
 
 Different-sized values on different paths require `coder.varsize`:
 
 ```matlab
+%#codegen
 coder.varsize('x', [1 5]);
-if flag, x = [1, 2, 3]; else, x = [1, 2, 3, 4, 5]; end
+if flag
+    x = [1, 2, 3];
+else
+    x = [1, 2, 3, 4, 5];
+end
 ```
 
 **Transposing variable-size arrays is also a reassignment** — `d = d.'` changes shape from `[1x:?]` to `[:?x1]`. Use a new variable instead:
 
 ```matlab
+%#codegen
 coder.varsize('d', [1 100]);
 d = getData();       % 1x:? (row)
 dCol = d.';          % GOOD: new variable for transposed shape
 ```
 
-## 9. Consistent Function Output Types
+## 8. Consistent Function Output Types
 
 All execution paths must return outputs of identical type and size. C function signatures have fixed return types.
 
@@ -174,15 +188,17 @@ All execution paths must return outputs of identical type and size. C function s
 function result = process(x)
     if x > 0, result = x * 2; else, result = [x, x, x]; end
 end
+```
 
+```matlab
 % GOOD: consistent 1x3 output
-function result = process(x)
+function result = process(x) %#codegen
     result = zeros(1, 3);
     if x > 0, result(:) = x * 2; else, result = [x, x, x]; end
 end
 ```
 
-## 10. Use Only Supported Language Features
+## 9. Use Only Supported Language Features
 
 **Supported:** `if`, `switch`, `for`, `while`, N-D arrays, structs, enums, cell arrays, variable-size (bounded), complex, local/nested/anonymous/recursive functions, `varargin`/`varargout`, argument validation, MATLAB classes (with limitations), dictionaries, string scalars, tables, sparse, `datetime` (full), `duration` (full), `timetable` (read-only). See [write-temporal-types.md](write-temporal-types.md).
 
@@ -212,6 +228,7 @@ See [write-class-limitations.md](write-class-limitations.md) for full details an
 **Specify dimension arguments explicitly:** `find`, `all`, `any`, `sum`, `max`, `min`, `mean` — always pass explicit dimension.
 
 ```matlab
+%#codegen
 flag = all(mask, 1);     % GOOD: explicit dimension
 colSums = sum(A, 1);    % 1-by-n result
 idx = find(x > 0, numel(x));  % with max count
@@ -222,12 +239,13 @@ idx = find(x > 0, numel(x));  % with max count
 **Dynamic struct field access** requires compile-time constant field names:
 
 ```matlab
+%#codegen
 val = s.(coder.const(getFieldName(idx)));  % compile-time constant
 % Or use switch for runtime selection
 switch idx, case 1, val = s.alpha; case 2, val = s.beta; end
 ```
 
-## 11. Specify Entry-Point Input Types
+## 10. Specify Entry-Point Input Types
 
 All entry-point inputs must have types defined. **Cannot be entry-point inputs:** function handles, handle class instances.
 
@@ -241,7 +259,9 @@ end
 function y = process(x, func)
     y = feval(func, x);
 end
+```
 
+```matlab
 % GOOD: enum/selector dispatch
 function y = process(x, mode) %#codegen
     arguments, x (1,:) double; mode (1,1) uint32; end

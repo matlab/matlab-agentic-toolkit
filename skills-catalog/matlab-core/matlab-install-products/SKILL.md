@@ -4,7 +4,7 @@ description: "Deterministic workflow to download MATLAB Package Manager (mpm) an
 license: "https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md"
 metadata:
   author: MathWorks
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Installing MATLAB Products with MATLAB Package Manager (mpm) - Deterministic Protocol
@@ -99,8 +99,8 @@ Here's what I'll do:
 Working folder: <C:\Users\<username>\AppData\Local\Temp\mpm-YYYYMMDD-HHMMSS>
 
 Step 1 — Download mpm
-  Check for mpm at <canonical mpm path>
-  Download from <URL> if not present
+  Check for mpm 2026.4 or later at <canonical mpm path>
+  Download from <URL> if not present or older than 2026.4
   Script: <working folder>\mpm_download.ps1
 
 Step 2 — Prepare input file
@@ -116,8 +116,9 @@ Step 3 — Run installation
 
 Step 4 — Verify
   Confirm MATLAB binary exists: <completion artifact path>
-  Verify products via: <DESTINATION>/appdata/prodcontents.json
-  <if support packages requested> Verify support packages via: <SUPPORTPKGROOT>/appdata/prodcontents.json
+  <R2020a or later> Verify requested items via: mpm list --matlabroot=<DESTINATION>
+  <R2020a or later> Script: <working folder>\mpm_verify.ps1
+  <before R2020a> Skip the per-item check: mpm list supports R2020a and later
   Delete working folder: <working folder>
   <if MATLAB included> Show release notes: https://www.mathworks.com/help/matlab/release-notes.html?startrelease=<RELEASE>&endrelease=<RELEASE>
 ```
@@ -128,6 +129,7 @@ Do not start Step 1 until the user acknowledges the plan (a simple "ok", "go", "
 Official documentation:
 - Get mpm: https://www.mathworks.com/help/install/ug/get-mpm-os-command-line.html
 - mpm install: https://www.mathworks.com/help/install/ug/mpminstall.html
+- mpm list: https://www.mathworks.com/help/install/ug/mpmlist.html
 
 ## Execution Style
 
@@ -142,7 +144,7 @@ Official documentation:
 
 ## Pre-Execution Checklist (verify before EVERY Windows step)
 
-Before running any command in Steps 1–3 on Windows, confirm:
+Before running any command in Steps 1–4 on Windows, confirm:
 - [ ] The PowerShell script was written using the **Write file tool** (not `-Command`, not heredoc, not `echo`/`printf`)
 - [ ] The script is invoked with `powershell.exe ... -File <path>` (not `-Command`)
 - [ ] No PowerShell code appears inline in any `bash` command
@@ -152,14 +154,14 @@ If any check fails, STOP and rewrite using the Write file tool.
 
 ## Protocol (exactly 4 steps)
 
-### Step 1 - Ensure mpm exists at canonical path
+### Step 1 - Ensure mpm 2026.4 or later exists at canonical path
 
 Canonical locations (resolve to absolute paths before use):
 - Windows: `<user home>\Downloads\mpm.exe`
 - Linux: `<user home>/Downloads/mpm`
 - macOS: `<user home>/Downloads/mpm`
 
-If the file exists at that path, reuse it. Otherwise download from:
+If the file exists at that path and `mpm --version` reports 2026.4 or later, reuse it. Step 4 uses `mpm list`, which older versions do not have. Otherwise download from:
 - Windows: https://www.mathworks.com/mpm/win64/mpm
 - Linux: https://www.mathworks.com/mpm/glnxa64/mpm
 - macOS: https://www.mathworks.com/mpm/maca64/mpm
@@ -174,22 +176,7 @@ If the file exists at that path, reuse it. Otherwise download from:
 mkdir -p "C:/Users/<username>/AppData/Local/Temp/mpm-YYYYMMDD-HHMMSS"
 ```
 
-2. Use the **Write file tool** to write the following content to `<working folder>\mpm_download.ps1`:
-
-```powershell
-param(
-  [Parameter(Mandatory = $true)]
-  [string]$Destination
-)
-if (Test-Path -LiteralPath $Destination) {
-  Write-Host "mpm already present at $Destination"
-} else {
-  Write-Host "Downloading mpm from https://www.mathworks.com/mpm/win64/mpm - this may take a few minutes..."
-  Invoke-WebRequest -Uri "https://www.mathworks.com/mpm/win64/mpm" -OutFile $Destination -UseBasicParsing
-  if (-not (Test-Path -LiteralPath $Destination)) { throw "mpm download failed: $Destination" }
-  Write-Host "mpm downloaded to $Destination"
-}
-```
+2. Use the **Write file tool** to write the `mpm_download.ps1` script from `reference/windows-steps.md` to `<working folder>\mpm_download.ps1`. Copy the script exactly.
 
 3. Run it:
 
@@ -199,7 +186,7 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 
 
 #### Linux/macOS
 
-See `reference/linux-macos-steps.md` for full shell scripts. Summary: create working folder at `/tmp/mpm-YYYYMMDD-HHMMSS`, download mpm with `curl -fL -o` to `~/Downloads/mpm`, and `chmod +x`.
+See `reference/linux-macos-steps.md` for full shell scripts. Summary: create working folder at `/tmp/mpm-YYYYMMDD-HHMMSS`, reuse `~/Downloads/mpm` only if `mpm --version` reports 2026.4 or later, otherwise download mpm with `curl -fL -o` to `~/Downloads/mpm`, and `chmod +x`.
 
 ### Step 2 - Download and edit the release input file
 
@@ -333,7 +320,7 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 
 
 See `reference/linux-macos-steps.md` for the full shell script. Summary: download the release input file with `curl`, edit with `sed` to set `destinationFolder`, add `noJRE=true` and a `caller=agent` line, and uncomment requested products, then verify all edits.
 
-- Do not delete generated files yet; cleanup happens after Step 3.
+- Do not delete generated files yet; cleanup happens after Step 4.
 
 ### Step 3 - Run the install command and completion check
 
@@ -397,21 +384,29 @@ test -f "<DESTINATION>/bin/matlab.exe" && echo "VERIFIED" || echo "NOT FOUND"
 
 #### Per-item verification
 
-After confirming the MATLAB binary exists, verify each requested item was installed. Products and support packages are stored in **separate locations** with separate `prodcontents.json` files. Do not check one location for items that belong in the other.
+**Releases before R2020a:** `mpm list` does not support them. Do not write or run `mpm_verify.ps1`, and do not read `prodcontents.json` files. After the completion artifact check passes, tell the user: "The installation finished, but I could not check the individual products, because `mpm list` supports R2020a and later." Then delete the working folder and show the release notes link as described below.
 
-**Products** (items whose mpm identifier does NOT contain `Support_Package`):
-- Read `<DESTINATION>/appdata/prodcontents.json` using the Read tool.
-- This is a JSON object. Keys are product names with version and platform tokens (e.g. `"Simulink 25.1 win64"`).
-- For each requested product, check that a key exists whose name starts with the product's display name (strip the `product.` prefix and replace underscores with spaces). For example, `product.Signal_Processing_Toolbox` matches a key starting with `Signal Processing Toolbox`.
+For R2020a and later: after confirming the MATLAB binary exists, verify each requested item with `mpm list`. It reports every installed product, support package, and optional feature, and it finds the support package folder itself. Do not read `prodcontents.json` files, and do not decide whether an item is a product or a support package.
 
-**Support packages** (items whose mpm identifier contains `Support_Package`):
-- Derive the support package root based on platform:
-  - **Windows:** `C:\ProgramData\MATLAB\SupportPackages\<RELEASE>`
-  - **Linux:** `/usr/local/MATLAB/SupportPackages/<RELEASE>`
-  - **macOS:** `~/Library/Application Support/MathWorks/MATLAB/SupportPackages/<RELEASE>`
-- Read `<SUPPORTPKGROOT>/appdata/prodcontents.json` using the Read tool.
-- If the file does not exist, the support package installation failed. Report failure.
-- For each requested support package, check that a matching key exists (same name mapping as products above).
+Each requested item's display name is its identifier without the `product.` prefix, with underscores replaced by spaces. For example, `product.Signal_Processing_Toolbox` becomes `Signal Processing Toolbox`. An item is verified only if `mpm list` shows that exact name.
+
+**Windows (PowerShell)**
+
+**MANDATORY: Use the Write file tool to create this script. NEVER use -Command or heredoc.**
+
+1. Use the **Write file tool** to write the `mpm_verify.ps1` script from `reference/windows-steps.md` to `<working folder>\mpm_verify.ps1`. Copy the script exactly.
+
+2. Run it with the same product identifiers used in Step 2. `mpm list` does not need elevation:
+
+```bash
+powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<working folder>\mpm_verify.ps1" -MpmPath "C:\Users\<username>\Downloads\mpm.exe" -MatlabRoot "<DESTINATION>" -Products "product.MATLAB,product.Simulink"
+```
+
+The script prints the `mpm list` output, then **Verified** or **Not found** for each requested item. It fails if `mpm list` returns an error, reports no products, or prints output it cannot read.
+
+**Linux/macOS**
+
+See `reference/linux-macos-steps.md`. Summary: run `mpm list --matlabroot=<DESTINATION>`, take the item names from the lines below each dashed separator line, and match each requested display name exactly.
 
 Report **Verified** or **Not found** for each item. If any item is not found, stop and report which items failed.
 
@@ -440,12 +435,16 @@ Do not show this link if the user only installed toolboxes or support packages w
 ## Common Errors
 
 - **`ErrorCode::IncompatibleProduct`** ("Selected products are incompatible"): The destination folder most likely contains an existing MATLAB installation. Inform the user and ask them to choose an empty destination folder.
+- **`--matlabroot folder is invalid`** (from `mpm list` in Step 4): `<DESTINATION>` is not a MATLAB installation. The install did not complete, or the wrong folder was checked. Report failure. Do not re-run Step 3.
+- **`No MathWorks products found in the specified folder`** (from `mpm list` in Step 4): Nothing was installed in `<DESTINATION>`. Report failure. Do not re-run Step 3.
 
 ## Key Functions and Patterns
 
 | Command / Pattern | Purpose |
 |---|---|
 | `mpm install --inputfile=<file>` | Install products defined in an input file |
+| `mpm --version` | Check the mpm version (Step 1 requires 2026.4 or later) |
+| `mpm list --matlabroot=<path>` | List installed products, support packages, and optional features (Step 4) |
 | `mpm_input_<release>.txt` | Release-specific input file template from mathworks.com |
 | `product.<Name>` | Input file entry format for products and support packages |
 | `destinationFolder=<path>` | Input file directive setting the install location |
@@ -455,6 +454,8 @@ Do not show this link if the user only installed toolboxes or support packages w
 
 ## Notes
 - mpm installs required dependencies automatically.
+- mpm 2026.4 or later is required, because Step 4 uses `mpm list`. Step 1 downloads a new copy if the existing one is older.
+- `mpm list` supports R2020a and later. For earlier releases, Step 4 checks only the completion artifact.
 - Licensing and activation are separate workflows. Do not ask the user about licensing or activation at the end of the install.
 - Always use a release input file from:
   https://www.mathworks.com/products/mpm.html

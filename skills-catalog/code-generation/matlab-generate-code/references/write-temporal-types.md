@@ -65,6 +65,7 @@ Construction, indexing, and table operations are supported. Requires explicit me
 When creating a timetable in generated code, you **must** supply both `'RowTimes'` and `'VariableNames'` name-value arguments:
 
 ```matlab
+%#codegen
 TT = timetable(A, B, C, 'RowTimes', rtimes, 'VariableNames', {'VarA','VarB','VarC'});
 ```
 

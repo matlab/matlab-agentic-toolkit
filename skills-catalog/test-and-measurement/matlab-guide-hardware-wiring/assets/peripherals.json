@@ -1,0 +1,219 @@
+{
+  "_about": "Common peripherals for generateBreadboardDiagram's safety checks. match: case-insensitive MATLAB regexp on the peripheral name (word boundaries are \\< and \\>, not \\b) (first match wins). supply: [min max] volts. signalLevel: volts of signals the part sends to the board (null = same as its supply pin). sendsSignals: the part drives board pins. outputPins: the part's pins that send those signals (empty = every pin on a GPIO). needsDriver: draws more current than a GPIO pin can supply. Values are typical for common breakout modules; note says what to check on the user's part.",
+  "parts": [
+    {
+      "id": "hc-sr04",
+      "match": "hc-?sr04|ultrasonic",
+      "supply": [
+        4.5,
+        5.5
+      ],
+      "sendsSignals": true,
+      "outputPins": [
+        "ECHO"
+      ],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Its ECHO pin outputs 5V."
+    },
+    {
+      "id": "relay-module",
+      "match": "relay\\s*(module|board)",
+      "supply": [
+        4.5,
+        5.5
+      ],
+      "sendsSignals": false,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Some 5V relay modules don't switch reliably from a 3.3V signal."
+    },
+    {
+      "id": "relay",
+      "match": "\\<relay\\>",
+      "supply": null,
+      "sendsSignals": false,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": true,
+      "note": "A bare relay coil needs a transistor and a flyback diode."
+    },
+    {
+      "id": "motor-driver",
+      "match": "motor\\s*driver|\\<l29[38]n?\\>|\\<l293d\\>|tb6612|drv88\\d\\d|h-?bridge",
+      "supply": null,
+      "sendsSignals": false,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Its logic inputs connect straight to GPIO pins. Power the motors from a separate supply and join its GND to the board's GND."
+    },
+    {
+      "id": "dc-motor",
+      "match": "^(?!.*(driver|shield|h-?bridge)).*(\\<(dc|vibration|gear)\\s*motor\\>|solenoid|\\<pump\\>)",
+      "supply": null,
+      "sendsSignals": false,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": true,
+      "note": "Use a transistor or a motor driver (e.g. L298N, DRV8833) and a separate supply."
+    },
+    {
+      "id": "servo",
+      "match": "servo",
+      "supply": [
+        4.8,
+        6.0
+      ],
+      "sendsSignals": false,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Servos draw up to about 0.7 A when moving; USB power suits one small servo."
+    },
+    {
+      "id": "bmx280",
+      "match": "bm[ep]280",
+      "supply": [
+        3.0,
+        3.6
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Some breakout boards add a regulator and level shifter and accept 5V; check the board's label."
+    },
+    {
+      "id": "mpu6050",
+      "match": "mpu-?6050|gy-?521",
+      "supply": [
+        3.3,
+        5.0
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": 3.3,
+      "needsDriver": false,
+      "note": "GY-521 boards regulate to 3.3V and pull I2C up to 3.3V."
+    },
+    {
+      "id": "ssd1306",
+      "match": "ssd1306|\\<oled\\>",
+      "supply": [
+        3.3,
+        5.0
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Its I2C pull-ups connect to the module's VCC."
+    },
+    {
+      "id": "lcd-i2c",
+      "match": "^(?!.*(tft|st77|ili9|5110|nokia|e-?paper|e-?ink)).*(\\<lcd\\>|1602|2004|pcf8574)",
+      "supply": [
+        4.5,
+        5.5
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "The I2C backpack's pull-ups connect to its 5V VCC."
+    },
+    {
+      "id": "dht",
+      "match": "dht\\s*-?(11|22)|am2302",
+      "supply": [
+        3.3,
+        5.5
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Its data line follows the supply voltage."
+    },
+    {
+      "id": "pir",
+      "match": "hc-?sr501|\\<pir\\>",
+      "supply": [
+        4.5,
+        20.0
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": 3.3,
+      "needsDriver": false,
+      "note": "HC-SR501 output is 3.3V."
+    },
+    {
+      "id": "gps-neo6m",
+      "match": "neo-?6m|\\<gps\\>",
+      "supply": [
+        3.3,
+        5.0
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": 3.3,
+      "needsDriver": false,
+      "note": "GY-NEO6MV2 modules regulate to 3.3V; TX is 3.3V."
+    },
+    {
+      "id": "potentiometer",
+      "match": "potentiometer|\\<pot\\>",
+      "supply": [
+        0,
+        30
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "The wiper reaches the full voltage across the pot."
+    },
+    {
+      "id": "photoresistor",
+      "match": "photoresistor|\\<ldr\\>",
+      "supply": [
+        0,
+        30
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "The divider output reaches the voltage across it."
+    },
+    {
+      "id": "button",
+      "match": "push\\s*button|pushbutton|\\<button\\>|\\<switch\\>",
+      "supply": [
+        0,
+        30
+      ],
+      "sendsSignals": true,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "A pressed button passes the voltage it's wired to straight into the pin."
+    },
+    {
+      "id": "buzzer",
+      "match": "buzzer",
+      "supply": [
+        3.3,
+        5.5
+      ],
+      "sendsSignals": false,
+      "outputPins": [],
+      "signalLevel": null,
+      "needsDriver": false,
+      "note": "Active buzzers draw 20-30 mA; that's within an Arduino pin's limit but close to an ESP32 pin's."
+    }
+  ]
+}

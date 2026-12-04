@@ -1,6 +1,6 @@
 # MATLAB Class Limitations for Code Generation
 
-MATLAB classes (value and handle) are supported in code generation, but with significant restrictions compared to desktop MATLAB. This reference documents all constraints and recommended patterns.
+MATLAB classes (value and handle) are supported in code generation, but with significant restrictions compared to desktop MATLAB.
 
 ## Entry-Point Constraints
 
@@ -83,7 +83,10 @@ end
 ```matlab
 % BAD: passing object to C code
 coder.ceval('processObj', coder.ref(obj));  % ERROR
+```
 
+```matlab
+%#codegen
 % GOOD: pass individual properties
 coder.ceval('processData', coder.ref(obj.Data), obj.Length);
 ```
@@ -102,16 +105,16 @@ Use explicit method calls instead of custom subscripting syntax.
 - If a subclass derives from a **MATLAB built-in type** (e.g., `double`, `int32`), the subclass must be an **enumeration class**.
 - **Diamond-shaped inheritance is not supported** — a class cannot inherit from two classes that share a common ancestor:
 
-```matlab
-% NOT SUPPORTED: diamond inheritance
-%       Base
-%      /    \
-%   MidA    MidB
-%      \    /
-%      Child       ← codegen error
+```text
+NOT SUPPORTED: diamond inheritance
+      Base
+     /    \
+  MidA    MidB
+     \    /
+     Child       ← codegen error
 
-% SUPPORTED: linear or tree inheritance without diamond
-%   Base → MidA → Child
+SUPPORTED: linear or tree inheritance without diamond
+  Base → MidA → Child
 ```
 
 - Standard class inheritance (non-built-in superclass) is supported.
@@ -119,12 +122,16 @@ Use explicit method calls instead of custom subscripting syntax.
 
 ```matlab
 % BAD: runtime subclass selection
-if mode == 1
-    obj = SubClassA();  % codegen cannot determine type at compile time
-else
-    obj = SubClassB();
+function obj = createFilter(mode)
+    if mode == 1
+        obj = SubClassA();  % codegen cannot determine type at compile time
+    else
+        obj = SubClassB();
+    end
 end
+```
 
+```matlab
 % GOOD: compile-time selection via coder.const or separate entry points
 function obj = createFilterA() %#codegen
     obj = SubClassA();
@@ -142,17 +149,19 @@ The code generator statically determines handle object lifetimes. There is no ga
 ### Variable-Size Data in Handle Classes
 
 - Variable-size matrices in handle classes are treated as **unbounded** regardless of any specified upper bound.
-- If `DynamicMemoryAllocation = 'Off'`, code generation **fails** for handle classes with variable-size properties.
+- If `EnableDynamicMemoryAllocation = false`, code generation **fails** for handle classes with variable-size properties.
 - Workaround: use fixed-size properties with padding, or move variable-size data outside the handle class.
 
 ```matlab
 % BAD: variable-size in handle class — treated as unbounded
-classdef MyHandle < handle %#codegen
+classdef MyHandle < handle
     properties
         Data  % coder.varsize bounds are ignored here
     end
 end
+```
 
+```matlab
 % GOOD: fixed-size property with explicit bound
 classdef MyHandle < handle %#codegen
     properties
@@ -178,7 +187,10 @@ classdef TreeNode < handle
         Children  % array of TreeNode — recursive, not supported
     end
 end
+```
 
+```matlab
+%#codegen
 % SUPPORTED: flat struct-based alternative
 % Use index-based parent/child relationships in arrays
 nodes.Value = zeros(1, maxNodes);
@@ -201,7 +213,10 @@ for i = 1:n
     obj = MyHandle();  % ERROR
     obj.process(data(i));
 end
+```
 
+```matlab
+%#codegen
 % GOOD: create before loop
 obj = MyHandle();
 for i = 1:n
@@ -219,7 +234,9 @@ Arrays of class objects (`obj(1:n)`) are **not supported**. Use these alternativ
 ```matlab
 % NOT SUPPORTED: array of objects
 filters(1:4) = MyFilter();
+```
 
+```matlab
 % SUPPORTED: scalar object with array properties
 classdef FilterBank %#codegen
     properties

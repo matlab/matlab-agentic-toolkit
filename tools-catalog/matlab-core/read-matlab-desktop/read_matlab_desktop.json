@@ -1,0 +1,43 @@
+{
+  "tools": [
+    {
+      "name": "read_matlab_desktop",
+      "title": "Read MATLAB Desktop",
+      "description": "Read what is on the user's MATLAB desktop: open Editor documents and their unsaved edits, the selection, which panels are open and where, and the layout. It reads live state, not files on disk, and panel layout, not panel contents such as Workspace variables (use evaluate_matlab_code for those). To change anything, use control_matlab_desktop.\n\nWHEN TO USE - FIRST, before reading files from disk, whenever the user refers to their screen rather than to a path: \"the code I've selected\", \"this file\", \"my script\", \"move the Workspace to the right\". An open buffer might hold unsaved edits, and a selection exists only in the Editor.\n\nHOW TO NAVIGATE - copy targets and ids verbatim from a reply.\n1. target=\"\" returns the CATALOG: each entry's \"target\", \"title\", a \"type\" (\"panel\", \"group\", \"sidebar\", \"toolstrip\" or \"documentGrid\"), \"instanceCount\" and \"takesIds\", and a panel's \"state\": \"opened\", \"showing\" and \"sidebar\". An entry with \"takesIds\" false is addressed by its target alone, whatever its \"instanceCount\". The catalog lists a document group only while a document is open in it; the catalog always lists the Editor. A \"desktopNote\" says when there is no desktop, and \"unavailable\" lists targets that cannot be reached here, with why.\n2. target=<an entry's target> returns its state, its \"instances\", the extra \"properties\" it can add and its \"operations\", each with its \"args\" and whether it is destructive. Name one instance as \"{target}:{instanceId}\", such as \"editor:/home/me/fit.m\".",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "target",
+          "properties"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "What to ask about. \"\" = the catalog of every target you can address, and the right first call. \"{target}\" = one target, as a catalog entry names it: a panel such as workspace, a document group such as editor, or sidebar, toolstrip or documentGrid (the document grid of the main MATLAB window). \"{target}:{instanceId}\" = one instance of that target - an Editor document, or a sidebar such as sidebar:left. Instance ids come from that target's \"instances\" list; an Editor id is the document's ABSOLUTE PATH for a saved file, and a name like untitled9.m for an unsaved buffer. Only the FIRST colon splits, so an instance id is never parsed further and a Windows path survives verbatim as editor:C:\\work\\a.m. Copy targets and ids from a reply rather than constructing them. In a panel's \"state\", \"showing\" is false when the panel is collapsed, its sidebar is collapsed, or another panel is in front of it. \"showing\" is null if unknown."
+          },
+          "properties": {
+            "type": "string",
+            "description": "Always send it: either \"\" for the default read (the right first call) or a JSON array of the extra properties to include beyond it, such as [\"text\"] or [\"text\",\"selectedText\"]. Each target offers its own property names, and a read of that target lists them as \"properties\" - an Editor document offers \"text\" (the whole buffer, unsaved edits included, up to 5000 lines) and \"selectedText\". A name the target does not offer is not an error: the reply carries a {name}Omitted field saying why and which names it does offer."
+          }
+        }
+      }
+    }
+  ],
+  "signatures": {
+    "read_matlab_desktop": {
+      "function": "matk.internal.readMATLABDesktop",
+      "input": {
+        "order": [
+          "target",
+          "properties"
+        ]
+      }
+    }
+  }
+}

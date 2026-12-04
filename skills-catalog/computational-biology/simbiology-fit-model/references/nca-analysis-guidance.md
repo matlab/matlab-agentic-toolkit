@@ -95,8 +95,24 @@ opt.AdministrationRoute = 'ExtraVascular';
 opt.groupColumnName = 'SubjectID';
 
 ncaResults = sbionca(data, opt);
-% Returns one row per subject with all metrics
+% Returns one row per subject; the SubjectID column is categorical
+cl1 = ncaResults.CL(ncaResults.SubjectID == "1");
 ```
+
+---
+
+## Steady-State (Multiple-Dose) NCA
+
+The data must include **every** dose row (Dose at each dosing time), not just the
+dose that starts the sampled interval. Then set the dosing interval:
+
+```matlab
+opt.TAU = 12;                      % dosing interval, h
+ncaResults = sbionca(data, opt);   % adds AUC_TAU, AUMC_TAU, C_avg, C_min, Accumulation_Index
+```
+
+With only one dose row, the schedule is treated as single-dose and these columns
+are NaN or missing. Column names are case-sensitive (`AUC_TAU`, not `AUC_tau`).
 
 ---
 
@@ -105,15 +121,14 @@ ncaResults = sbionca(data, opt);
 | Metric | Description | Formula |
 |--------|-------------|---------|
 | `AUC_0_last` | Area under curve, 0 to last observed time | Linear trapezoidal |
-| `AUC_infinity` | AUC extrapolated to infinity | AUC_0_last + Clast/lambda_z |
+| `AUC_infinity` | AUC extrapolated to infinity | AUC_0_last + Clast/Lambda_Z |
 | `C_max` | Maximum observed concentration | max(C) |
 | `T_max` | Time of Cmax | t at max(C) |
-| `T_half` | Terminal elimination half-life | ln(2) / lambda_z |
-| `lambda_z` | Terminal rate constant | Slope of log-linear terminal phase |
-| `CL` | Clearance | Dose / AUC_infinity |
-| `CL_F` | Apparent clearance (extravascular) | Dose / AUC_infinity |
-| `V_z` | Volume of distribution (terminal) | CL / lambda_z |
-| `V_ss` | Volume at steady state | MRT * CL |
+| `T_half` | Terminal elimination half-life | ln(2) / Lambda_Z |
+| `Lambda_Z` | Terminal rate constant | Slope of log-linear terminal phase |
+| `CL` | Clearance (CL/F for extravascular) | Dose / AUC_infinity |
+| `V_z` | Volume of distribution (terminal) | CL / Lambda_Z |
+| `V_ss` | Volume at steady state (IV only) | MRT * CL |
 | `MRT` | Mean residence time | AUMC / AUC |
 | `AUMC` | Area under first moment curve | integral(t * C dt) |
 
@@ -124,9 +139,9 @@ ncaResults = sbionca(data, opt);
 | Issue | Cause | Fix |
 |-------|-------|-----|
 | NaN for AUC_infinity | Cannot determine terminal slope | Ensure enough data points in terminal phase |
-| Negative CL | Wrong AdministrationRoute | Match route to actual dosing |
+| Wrong route in output | Route is inferred from which dose column is set | Set `EVDoseColumnName` or `IVDoseColumnName` (+ `infusionRateColumnName`) to match the dosing |
 | Error on column name | Case mismatch | Use exact camelCase: `concentrationColumnName` |
-| EVDose ignored | Used 0 instead of NaN for non-dose rows | Only dose rows get numeric values; all others NaN |
+| CL is NaN, schedule Multiple | Dose value repeated on every row | Put the dose only on dosing rows (NaN or 0 elsewhere) |
 | Wrong Vz for IV infusion | Missing infusionRateColumnName | Must specify rate for correct calculation |
 
 

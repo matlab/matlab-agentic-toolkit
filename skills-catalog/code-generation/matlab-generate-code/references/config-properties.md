@@ -5,8 +5,8 @@ Codegen config property names, defaults, and per-config availability change acro
 The three config types:
 
 - `coder.MexCodeConfig` — `coder.config('mex')`
-- `coder.CodeConfig` — `coder.CodeConfig` (constructed directly; MATLAB Coder only)
-- `coder.EmbeddedCodeConfig` — `coder.config('lib')`, `'dll'`, or `'exe'` when Embedded Coder is installed
+- `coder.CodeConfig` — `coder.config('lib', 'ecoder', false)`, `'dll'`, or `'exe'`; MATLAB Coder only
+- `coder.EmbeddedCodeConfig` — `coder.config('lib')`, `'dll'`, or `'exe'`; requires Embedded Coder
 
 `coder.config('lib')` returns `coder.EmbeddedCodeConfig` when Embedded Coder is installed and `coder.CodeConfig` otherwise. Use `class(cfg)` to confirm.
 
@@ -15,7 +15,7 @@ The three config types:
 Run these against a constructed config object to get the authoritative property list for the user's MATLAB version:
 
 ```matlab
-cfg = coder.config('lib');     % or 'mex', or coder.CodeConfig
+cfg = coder.config('lib');     % or 'mex', or ('lib', 'ecoder', false)
 
 class(cfg)                     % which config class is this?
 properties(cfg)                % all property names
@@ -50,7 +50,7 @@ System objects from DSP System Toolbox and similar may internally use variable-s
 
 ### `IntegrityChecks = false` (MEX) is unsafe without prior verification
 
-Before disabling, first generate and run the MEX with `IntegrityChecks = true` (the default). Exercise it with all expected runtime inputs and confirm no bounds or dimension errors are reported. Only then disable checks — without them, out-of-bounds access crashes MATLAB with no diagnostic.
+Disabling `IntegrityChecks` is an optimization that reduces MEX run time; the checks are on by default. Without memory integrity checks, an out-of-bounds index or a size mismatch can corrupt data, crash MATLAB, or cause other unpredictable behavior. Disable them only for well-qualified inputs: run the MEX with checks on across those inputs first, and confirm that the bounds checks are unnecessary.
 
 ### Disabling `SaturateOnIntegerOverflow` silently wraps
 

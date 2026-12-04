@@ -1,0 +1,20 @@
+# Copyright 2026 The MathWorks, Inc.
+schema-version: 1
+license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
+scope: product-specific
+version: "1.0"
+human-description: Diagnose Texas Instruments mmWave radar and DCA1000 setup and connection failures.
+matlab-release: ">=R2023b"
+required-tools:
+  - evaluate_matlab_code
+required-skills:
+  - matlab-read-documentation
+required-products:
+  - Radar Toolbox
+  - Radar Toolbox Support Package for Texas Instruments mmWave Radar Sensors
+optional-products:
+  # Only the DCA1000 checks need it: the support package's dca1000 object
+  # uses dsp.UDPSender/dsp.UDPReceiver, and diagnoseDCA1000Network's UDP-port
+  # bind probe uses dsp.UDPReceiver (skipped with a Note when it is missing).
+  - DSP System Toolbox
+toolkit: matlab-agentic-toolkit

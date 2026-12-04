@@ -51,7 +51,7 @@ Run via `mcp__matlab__evaluate_matlab_code`. If there are unsupported calls or m
 
 ### Step 3: Fix Unsupported Constructs
 
-Before changing the user's source, summarize the proposed edits and confirm with the user — see the cross-cutting rule "Never modify the user's source without authorization" in `SKILL.md`. The screener's findings are the *case* for editing, not the authorization to edit.
+Before changing the user's source, summarize the proposed edits and confirm with the user. The screener's findings are the *case* for editing, not the authorization to edit.
 
 For each issue found by the screener:
 
@@ -60,6 +60,7 @@ For each issue found by the screener:
 1. **Constant-fold with extrinsic** (when the result is constant at compile time):
 
 ```matlab
+%#codegen
 coder.extrinsic('unsupportedFunc');
 result = coder.const(unsupportedFunc(args));
 ```
@@ -69,6 +70,7 @@ The `coder.extrinsic` declaration tells codegen not to analyze the function body
 Alternatively, use `feval`:
 
 ```matlab
+%#codegen
 result = coder.const(feval('unsupportedFunc', args));
 ```
 
@@ -121,6 +123,8 @@ fprintf('Max difference: %g\n', maxDiff);
 
 Small floating-point differences (< 1e-10 relative) are normal due to different math libraries in generated code vs. MATLAB interpreter.
 
+If `codegen` fails, the caught error message can be only *Code generation failed: To view the report, open(...)*. In R2026a and later, read every error and warning, with its function and line, from the report that the failed build writes: see `references/read-codegen-report.md`.
+
 ### Step 5: Generate Final Target
 
 Once MEX verifies correctly, generate the final target:
@@ -169,6 +173,7 @@ codegen('myFunction', '-config', cfg, '-args', inputTypes)
 | `coder.config` | Create config object (`'mex'`, `'lib'`, `'dll'`, `'exe'`) | MATLAB Coder |
 | `coder.gpuConfig` | Create GPU-enabled config (`'mex'`, `'lib'`, `'dll'`, `'exe'`) | GPU Coder |
 | `coder.typeof` | Define input type with size and variability | MATLAB Coder |
+| `coder.getArgTypes` | Infer entry-point input types from the calls in a test or script | MATLAB Coder |
 | `coder.Constant` | Declare compile-time constant input | MATLAB Coder |
 | `coder.extrinsic` | Declare function as extrinsic (not compiled) | MATLAB Coder |
 | `coder.const` | Evaluate expression at compile time | MATLAB Coder |
@@ -189,13 +194,22 @@ t3 = coder.Constant(int32(256));
 
 % Fixed-size struct
 t4 = coder.typeof(struct('field1', 0, 'field2', zeros(3,1)));
+
+% Types from the calls in a test or script (bounded by the largest call)
+types = coder.getArgTypes('test_myFunction', 'myFunction');
 ```
+
+When tests, a test bench, or a script already call the entry point, derive the types from those calls:
+
+- **Derive sizes from the calls**, not from guesses. Read the calls, or run `types = coder.getArgTypes("MyFilterTest", "myFilter")` with the test on the path. It returns sizes bounded by the largest call observed (e.g., `1×:200 double`); widen with `coder.resize` (or write `coder.typeof(0, [1 Inf])`) when production inputs can be longer.
+- **Choose fixed size, bounded variable size, or unbounded variable size, and tell the user which and why.** A bounded size avoids dynamic memory allocation and runs faster; an unbounded size (`Inf`) accepts any length. When the tests cover the full range of production sizes, keep the bounds `coder.getArgTypes` returns.
 
 ### Constant-Folding Unsupported Functions
 
 When an unsupported function produces a result that is constant at compile time (e.g., computing a lookup table, loading calibration data):
 
 ```matlab
+%#codegen
 % In the function being compiled:
 coder.extrinsic('computeLookupTable');
 lut = coder.const(computeLookupTable(params));
@@ -204,6 +218,7 @@ lut = coder.const(computeLookupTable(params));
 Or equivalently with `feval`:
 
 ```matlab
+%#codegen
 lut = coder.const(feval('computeLookupTable', params));
 ```
 
@@ -213,7 +228,6 @@ The result is evaluated once during code generation and embedded as a constant i
 
 ```matlab
 cfg = coder.config('lib');
-cfg.TargetLang = 'C++';
 cfg.EnableDynamicMemoryAllocation = false;
 cfg.EnableRuntimeRecursion = false;
 cfg.EnableMemcpy = false;
@@ -279,8 +293,7 @@ codegen('myFunction', '-config', cfg, '-args', {t1, t2}, '-d', outDir)
 - `references/write-codegen-ready.md` — authoring MATLAB code for codegen readiness (language constraints, directives, patterns)
 - `references/config-properties.md` — introspect config properties in the user's MATLAB version
 - `references/refine-config.md` — goal-specific config tuning (memory / speed / readability / size / safety)
-- `references/verify-code.md` — verify the generated code matches MATLAB
-- `references/accelerate-mex.md` — profile and optimize generated MEX
+- `references/read-codegen-report.md` — read code generation errors, generated code, and inferred types from the report (R2026a+)
 
 ----
 

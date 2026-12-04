@@ -13,7 +13,7 @@ description: >
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Aerospace Fundamentals
@@ -37,7 +37,7 @@ Core Aerospace Toolbox functions for unit conversions, time conversions, coordin
 - Airspeed corrections (`correctairspeed`) — not covered here
 - Orbit propagation or satellite maneuvers — use Aerospace Toolbox, Aerospace Blockset or Satellite Communications Toolbox
 - Navigation-specific transforms (`lla2enu`, `lla2ned`) — use Navigation Toolbox
-- Simulink blocks — use `/model-based-design-core:building-simulink-models` with Aerospace Blockset
+- Simulink blocks — use `/model-based-design-core:simulink-build-model` with Aerospace Blockset
 
 ## Workflow
 

@@ -291,6 +291,13 @@ is the iterate-to-preview loop above (small adjustments after seeing the app).
   loader resolves `AppConfigFilename` as `./<ClassName>.xml` relative to the `.m`).
 - **Never touch `<AppId>`** (rule 7 above) — preserve the seeded value verbatim on
   every edit; it is the app's stable identity.
+- **Do not replace `event` with `~` in a callback signature.** Running Code Analyzer
+  (`checkcode` / `check_matlab_code`) on the generated `.m` warns about an unused
+  `event` input when a callback body doesn't use it. That warning is expected for
+  App Designer callbacks, so ignore it. Hand-editing the signature to
+  `function MyCallback(app, ~)` makes App Designer flag the callback as invalid
+  code when it opens the app. Callback signatures stay `(app, event)`, which is what
+  `save()` generates. Change callbacks only through `setCallbackCode` (body only).
 
 ----
 

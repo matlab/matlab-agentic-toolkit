@@ -7,7 +7,10 @@ Prefer `cospi(x)`/`sinpi(x)` over `cos(pi*x)`/`sin(pi*x)`. These are codegen-sup
 ```matlab
 % BAD: floating-point error from pi multiplication
 y = cos(2*pi*f*t);    % cos(pi) ≈ -1 + eps
+```
 
+```matlab
+%#codegen
 % GOOD: exact at special values, no pi multiplication error
 y = cospi(2*f*t);     % cospi(1) == -1 exactly
 ```
@@ -17,7 +20,10 @@ y = cospi(2*f*t);     % cospi(1) == -1 exactly
 ```matlab
 % BAD: log(0) produces -Inf — hard to debug in generated C/C++
 y = log(x);
+```
 
+```matlab
+%#codegen
 % GOOD: clamp to smallest representable value
 y = log(max(realmin, x));
 ```
@@ -29,7 +35,10 @@ In generated C/C++ code, `-Inf` propagation can be harder to debug and may trigg
 ```matlab
 % BAD: generates pow(x, 2.0) call in C
 energy = x.^2;
+```
 
+```matlab
+%#codegen
 % GOOD: simple multiplication — faster generated code
 energy = x .* x;
 ```
@@ -45,7 +54,10 @@ In MATLAB, `~NaN` evaluates to `true` (logical 1). Using logical negation (`~x`)
 if ~weight
     slope = 0;  % Executes when weight is NaN — wrong!
 end
+```
 
+```matlab
+%#codegen
 % GOOD: only catches actual zero, NaN propagates correctly
 if weight == 0
     slope = 0;
@@ -62,6 +74,7 @@ end
 **Rule:** When guarding against division by zero where inputs may contain NaN, always use `x == 0` (or `x ~= 0`), never `~x`.
 
 ```matlab
+%#codegen
 % Common pattern: weighted average with zero-weight guard
 w = abs(d2 - d1) + abs(d2 + d1) / 2;
 if w == 0
@@ -76,20 +89,24 @@ end
 When floating-point equality checks are used intentionally (e.g., returning exact data values at grid nodes), add a MISRA justification comment. The C/C++ code generator propagates MATLAB comments to the generated code, and static analysis tools will flag `==` on floats unless justified.
 
 ```matlab
+%#codegen
 % GOOD: intentional equality check with MISRA justification
 if r == 0  %#ok  % Intentional exact comparison: return data value without arithmetic
-    Vq(k) = y(n);
+    vq = y(n);
 elseif r == 1  %#ok  % Intentional exact comparison: return data value without arithmetic
-    Vq(k) = y(n+1);
+    vq = y(n+1);
 else
-    Vq(k) = (1 - r)*y(n) + r*y(n+1);
+    vq = (1 - r)*y(n) + r*y(n+1);
 end
+```
 
+```matlab
+%#codegen
 % GOOD: equality check to avoid arithmetic when neighbors are identical
 if y1 == y2  % Intentional: guarantees exact output when interpolating between equal values
-    Vq(k) = y1;
+    vq = y1;
 else
-    Vq(k) = (1 - r)*y1 + r*y2;
+    vq = (1 - r)*y1 + r*y2;
 end
 ```
 

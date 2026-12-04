@@ -389,6 +389,15 @@ assign real values in startup) so the app opens in a known state.
 - `setCallbackCode(name, body)` takes **just the body**, dedented, no `function`
   line, no `end`. `AppDesignerAgentInterface` generates the `function name(app, event)` wrapper.
   Inside, you have `app` and `event` in scope.
+- **Leave the callback signature as `(app, event)`, even when the body never uses
+  `event`.** A Code Analyzer check (`checkcode`, or the MCP's `check_matlab_code`)
+  reports an unused `event` input. For App Designer callbacks this warning is
+  **expected: ignore it.** Do NOT "fix" it by changing the signature to `(app, ~)`.
+  App Designer owns callback signatures and flags a callback declared with `~` as
+  invalid code when the app is opened. You never need to touch the signature anyway:
+  `setCallbackCode` takes only the body, and the tool always emits `(app, event)`
+  (startup callbacks get `(app)`). The same goes for any edit made outside the verbs:
+  never rewrite a callback's `function` line in the generated code.
 - `addMethod(name, body, access)` takes the **FULL** `function ... end` text,
   including the signature line. Write the whole thing:
 

@@ -41,6 +41,8 @@ Background execution requires a class-structured (MVVM) app: durable per-task st
 >
 > Tell the user where the backup was written so they can restore it if the restructured app does not work.
 
+----
+
 Copyright 2026 The MathWorks, Inc.
 
 ----

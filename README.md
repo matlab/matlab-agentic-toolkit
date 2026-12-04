@@ -40,17 +40,23 @@ These steps show you how to use the MATLAB Agentic Toolkit to install the MATLAB
 
 ### Install MATLAB Agentic Toolkit from Command Line
 
-If you are using Claude Code, GitHub Copilot CLI, GitHub Copilot in Visual Studio&reg; Code, or OpenAI Codex, you can set up the MATLAB Agentic Toolkit, Simulink Agentic Toolkit, and MATLAB MCP Server together on an operating system command line using the Agentic Toolkit Installer. For details, see [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer). You can also refer to this repository to customize your configuration or install the toolkits offline.
+For Claude Code, GitHub Copilot CLI, GitHub Copilot in Visual Studio&reg; Code, or OpenAI Codex, use the Agentic Toolkit Installer to install MATLAB Agentic Toolkit, Simulink Agentic Toolkit, and MATLAB MCP Server together on an operating system command line. This installer is recommended for users of these AI agents, and is required for Simulink Agentic Toolkit. It replaces any existing installations of the agentic toolkits and MATLAB MCP Server. If you use Simulink Agentic Toolkit with an agent the installer does not support, see [Manual Coding Agent Setup](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Manual-Coding-Agent-Setup.md).
+
+For details, including documentation for customizing your configuration or installing the toolkits offline, see [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer). 
 
 ### Install MATLAB Agentic Toolkit from MATLAB
 
-You can also install MATLAB Agentic Toolkit directly from MATLAB.
+You can also use the MATLAB installer add-on to install MATLAB Agentic Toolkit and MATLAB MCP Server directly from MATLAB. The add-on does not install Simulink Agentic Toolkit. 
+
+Use the MATLAB installer add-on if you use:
+- Gemini CLI or Amp.
+- An unsupported AI agent that looks for skills in `~/.agents/skills/`. Select Codex in the add-on to install skills in the `~.agents/skills/` folder, then follow the instructions in the [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-core-server) GitHub repository to manually configure the MATLAB MCP Server.
 
 > Note: For instructions on installation from local files, installation in an offline environment, configuration options for this toolkit, platform-specific notes, verification steps, troubleshooting, and manual setup without the installer, see [Configuration and Troubleshooting](Configuration_and_Troubleshooting.md). If you already have the MCP server installed and only need to add skills, see [Adding Skills Only](Configuration_and_Troubleshooting.md#adding-skills-only). 
 
 To install the toolkit from MATLAB, follow these steps.
 
-1. To download the agentic toolkit installer package, click [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx).
+1. To download the installer add-on, click [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx).
 2. Open the downloaded file with MATLAB to install the installer add-on.
 3. In MATLAB, run this command.
 
@@ -77,7 +83,7 @@ What version of MATLAB is running? List the installed toolboxes.
 ```
 
 ### Run and Test MATLAB Code Using MCP Tools 
-After you install the MATLAB Agentic Toolkit, your agent can use these tools provided by the MATLAB MCP Server. 
+After you install the MATLAB Agentic Toolkit, your agent can use these tools.
 
 | Tasks you can ask your agent to do | Tool used by agent |
 |------|------------------------|
@@ -86,6 +92,8 @@ After you install the MATLAB Agentic Toolkit, your agent can use these tools pro
 | Run tests via `runtests` with structured results | `run_matlab_test_file`| 
 | Static analysis with the Code Analyzer | `check_matlab_code` |
 | List installed MATLAB version and toolboxes | `detect_matlab_toolboxes` |
+| Read the MATLAB desktop's Editor documents, unsaved edits, selection, panels, and layout (R2025a+) | `read_matlab_desktop` |
+| Open, edit, save, and close Editor documents, and arrange MATLAB desktop panels and layout (R2025a+) | `control_matlab_desktop` |
 
 The server also provides two MCP resources: `matlab_coding_guidelines` (coding standards) and `plain_text_live_code_guidelines` (Live Script format rules). These resources provide reference information that agents can read as needed. 
 
@@ -97,7 +105,7 @@ After you install the MATLAB Agentic Toolkit, your agent can use MathWorks&reg; 
 
 | Skill Group | Description |
 |-------------|-------------|
-| [**MATLAB Core**](skills-catalog/README.md#matlab-core-matlab-core) | Create, debug, review, and manage MATLAB code and installations |
+| [**MATLAB Core**](skills-catalog/README.md#matlab-core-matlab-core) | Manage installations, read documentation, and review and debug code using the MATLAB MCP Server |
 | [**MATLAB App Building**](skills-catalog/README.md#matlab-app-building-matlab-app-building) | Build MATLAB apps programmatically using UI components, layouts, callbacks, and web integration |
 | [**MATLAB Data Import and Analysis**](skills-catalog/README.md#matlab-data-import-and-analysis-matlab-data-import-and-analysis) | Import, export, and analyze data in MATLAB using tables, timetables, filtering, aggregation, and time-series operations |
 | [**MATLAB External Language Interfaces**](skills-catalog/README.md#matlab-external-language-interfaces-matlab-external-language-interfaces) | Call Python&reg; libraries from MATLAB, configure the Java&reg; Runtime Environment (JRE&trade;), and upgrade MEX files to the interleaved complex API |
@@ -109,18 +117,18 @@ After you install the MATLAB Agentic Toolkit, your agent can use MathWorks&reg; 
 | Skill Group | Supported Products |
 |-------------|--------------------|
 | [**Aerospace**](skills-catalog/README.md#aerospace-aerospace) | Aerospace Toolbox&trade; |
-| [**AI and Statistics**](skills-catalog/README.md#ai-and-statistics-ai-and-statistics) | Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, MATLAB Compiler SDK&trade;, MATLAB Report Generator&trade;, Optimization Toolbox&trade;, Parallel Computing Toolbox&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, and Deep Learning Toolbox Converter for TensorFlow Models&trade; |
+| [**AI and Statistics**](skills-catalog/README.md#ai-and-statistics-ai-and-statistics) | Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, and Deep Learning Toolbox Converter for TensorFlow Models&trade; |
 | [**Automotive**](skills-catalog/README.md#automotive-automotive) | Automated Driving Toolbox&trade;, Computer Vision Toolbox&trade;, RoadRunner, RoadRunner Scenario, RoadRunner Scene Builder, Sensor Fusion and Tracking Toolbox&trade;, Vehicle Dynamics Blockset&trade;, Extended Tire Features for Vehicle Dynamics Blockset&trade;, Automated Driving Toolbox Interface for Eclipse SUMO Traffic Simulator&trade;, and Scenario Builder for Automated Driving Toolbox&trade; |
 | [**Cloud Solutions**](skills-catalog/README.md#cloud-solutions-cloud-solutions) | MATLAB Drive&trade; |
-| [**Code Generation**](skills-catalog/README.md#code-generation-code-generation) | Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, Parallel Computing Toolbox, and MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; |
-| [**Computational Biology**](skills-catalog/README.md#computational-biology-computational-biology) | SimBiology&trade; and Statistics and Machine Learning Toolbox |
+| [**Code Generation**](skills-catalog/README.md#code-generation-code-generation) | Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, and MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; |
+| [**Computational Biology**](skills-catalog/README.md#computational-biology-computational-biology) | Bioinformatics Toolbox&trade; and SimBiology&trade; |
 | [**Computational Finance**](skills-catalog/README.md#computational-finance-computational-finance) | Datafeed Toolbox&trade;, Econometrics Toolbox&trade;, Financial Instruments Toolbox&trade;, Financial Toolbox&trade;, and Spreadsheet Link&trade; |
 | [**Control Systems**](skills-catalog/README.md#control-systems-control-systems) | Control System Toolbox&trade;, Predictive Maintenance Toolbox&trade;, Signal Processing Toolbox&trade;, Statistics and Machine Learning Toolbox, and System Identification Toolbox&trade; |
 | [**Image Processing and Computer Vision**](skills-catalog/README.md#image-processing-and-computer-vision-image-processing-and-computer-vision) | Computer Vision Toolbox, Deep Learning Toolbox, Image Processing Toolbox&trade;, Lidar Toolbox&trade;, Medical Imaging Toolbox&trade;, Optical Design and Simulation Library for Image Processing Toolbox&trade;, and Visual Inspection Toolbox&trade; |
-| [**Math and Optimization**](skills-catalog/README.md#math-and-optimization-math-and-optimization) | Optimization Toolbox, Partial Differential Equation Toolbox&trade;, and Symbolic Math Toolbox&trade; |
-| [**Parallel Computing**](skills-catalog/README.md#parallel-computing-parallel-computing) | Parallel Computing Toolbox and MATLAB Parallel Server&trade; |
+| [**Math and Optimization**](skills-catalog/README.md#math-and-optimization-math-and-optimization) | Optimization Toolbox&trade;, Partial Differential Equation Toolbox&trade;, and Symbolic Math Toolbox&trade; |
+| [**Parallel Computing**](skills-catalog/README.md#parallel-computing-parallel-computing) | Parallel Computing Toolbox&trade; and MATLAB Parallel Server&trade; |
 | [**Radar**](skills-catalog/README.md#radar-radar) | Mapping Toolbox&trade;, Phased Array System Toolbox&trade;, Radar Toolbox&trade;, Sensor Fusion and Tracking Toolbox, Signal Processing Toolbox, and 3D Scenarios |
-| [**Reporting and Database Access**](skills-catalog/README.md#reporting-and-database-access-reporting-and-database-access) | Database Toolbox&trade;, MATLAB Report Generator, Parallel Computing Toolbox, and Simulink Report Generator&trade; |
+| [**Reporting and Database Access**](skills-catalog/README.md#reporting-and-database-access-reporting-and-database-access) | Database Toolbox&trade;, MATLAB Report Generator&trade;, and Simulink Report Generator&trade; |
 | [**RF and Mixed Signal**](skills-catalog/README.md#rf-and-mixed-signal-rf-and-mixed-signal) | Antenna Toolbox&trade;, Mixed-Signal Blockset&trade;, RF Blockset&trade;, RF PCB Toolbox&trade;, RF Toolbox&trade;, SerDes Toolbox&trade;, Signal Integrity Toolbox, Signal Processing Toolbox, and Statistics and Machine Learning Toolbox |
 | [**Robotics and Autonomous Systems**](skills-catalog/README.md#robotics-and-autonomous-systems-robotics-and-autonomous-systems) | Navigation Toolbox&trade;, UAV Toolbox&trade;, and Robotics System Toolbox&trade; |
 | [**Signal Processing**](skills-catalog/README.md#signal-processing-signal-processing) | Audio Toolbox&trade;, DSP HDL Toolbox&trade;, DSP System Toolbox&trade;, Fixed-Point Designer, HDL Coder&trade;, Signal Processing Toolbox, and Wavelet Toolbox&trade; |

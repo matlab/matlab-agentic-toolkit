@@ -23,7 +23,7 @@ interpretation, dispatch heuristics, and troubleshooting.
 ## Sobol Analysis (Detailed)
 
 ```matlab
-m = getModelByUUID(modelId);
+% m: the model object you built or loaded
 paramNames = {'ke', 'ka', 'Vd', 'k12', 'k21'};
 bounds = [0.01 1; 0.1 5; 5 50; 0.01 1; 0.01 1];  % [low high] per param
 
@@ -129,7 +129,7 @@ cs.SensitivityAnalysisOptions.Outputs = [];
 | Option | Formula | When to Use |
 |--------|---------|-------------|
 | `'None'` | dY/dp | When absolute magnitudes matter |
-| `'Half'` | (p/Y) dY/dp | Fractional change in output per unit change in param |
+| `'Half'` | (1/Y) dY/dp | Fractional change in output per unit change in param |
 | `'Full'` | (p/Y)(dY/dp) | Dimensionless elasticity — comparable across parameters |
 
 ---

@@ -24,6 +24,7 @@ end
 - `coder.ceval` only works in generated code, not in MATLAB execution. Always guard with `coder.target`:
 
 ```matlab
+%#codegen
 if coder.target('MATLAB')
     y = matlabFallback(x);
 else
@@ -35,6 +36,7 @@ end
 - Return value is **scalar only**. Pre-assign the output variable before the call to establish its type:
 
 ```matlab
+%#codegen
 result = double(0);  % establish type
 result = coder.ceval('computeScalar', x);
 ```
@@ -42,6 +44,7 @@ result = coder.ceval('computeScalar', x);
 - For non-scalar outputs, pass by reference using `coder.wref` (write-only), `coder.ref` (read/write), or `coder.rref` (read-only):
 
 ```matlab
+%#codegen
 output = zeros(1, 256);
 coder.ceval('fillBuffer', coder.rref(input), n, coder.wref(output));
 ```
@@ -49,6 +52,7 @@ coder.ceval('fillBuffer', coder.rref(input), n, coder.wref(output));
 ## Header and Build Configuration
 
 ```matlab
+%#codegen
 % Include header — Specify header inline with coder.ceval - prefer this approach over coder.cinclude
 coder.ceval('-headerfile', 'myLib.h', 'myFunc', x);
 
@@ -66,6 +70,7 @@ coder.updateBuildInfo('addIncludePaths', '$(START_DIR)/src');
 Use `coder.opaque` for C/C++ types that have no MATLAB representation (pointers, FILE*, macros):
 
 ```matlab
+%#codegen
 % Declare a FILE* pointer — no MATLAB equivalent exists
 fp = coder.opaque('FILE*', 'NULL');
 fp = coder.ceval('fopen', ['data.csv' 0], ['r' 0]);
@@ -76,6 +81,7 @@ coder.ceval('fclose', fp);
 Also used to pass predefined C macros:
 
 ```matlab
+%#codegen
 status = coder.opaque('int', 'STATUS_OK');
 ```
 
@@ -95,6 +101,7 @@ Arrays are automatically passed by reference. Use explicit `coder.ref`/`coder.wr
 Character vectors passed to C must be **null-terminated** — append `0` explicitly:
 
 ```matlab
+%#codegen
 fileName = ['data.csv' 0];   % null-terminated for C
 mode = ['rb' 0];
 fp = coder.ceval('fopen', fileName, mode);

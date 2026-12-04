@@ -21,17 +21,8 @@ When the Builder is already open and you need a DIFFERENT model:
    `.sbproj` before closing. Closing triggers a copy-back that can lose
    in-flight edits.
 2. If yes: `saveViaBuilder('name.sbproj')` (preserves diagram styling)
-3. Close the Builder:
-   ```matlab
-   try
-       mb = SimBiology.web.desktophandler.getModelBuilder();
-       if ~isempty(mb) && isfield(mb, 'webWindow') && isvalid(mb.webWindow)
-           mb.webWindow.close();
-       end
-   catch, end
-   pause(2);
-   ```
-4. Reopen: `simBiologyModelBuilder(newModel);`
+3. Close the Builder: `closeSimBiologyApps("builder"); pause(1);`
+4. Reopen: `simBiologyModelBuilder(newModel);` (if the Analyzer is open, use the no-argument form below)
 
 ---
 
@@ -39,7 +30,7 @@ When the Builder is already open and you need a DIFFERENT model:
 
 `simBiologyModelBuilder()` with no arguments opens the UI but does NOT
 associate a model with a diagram. All `simbio.diagram.setBlock()` calls
-will fail with: `"SimBiology model does not have a diagram."` Always pass
+will fail with an error saying the model has no diagram. Always pass
 the model explicitly the first time.
 
 **Exception:** When the Analyzer is already open, you cannot pass a model
@@ -51,13 +42,7 @@ and the Builder will connect to the model already on sbioroot.
 ## Closing the Builder
 
 ```matlab
-try
-    mb = SimBiology.web.desktophandler.getModelBuilder();
-    if ~isempty(mb) && isfield(mb, 'webWindow') && isvalid(mb.webWindow)
-        mb.webWindow.close();
-    end
-catch
-end
+closeSimBiologyApps("builder");   % returns "builder" if it was open
 ```
 
 ---
@@ -73,13 +58,7 @@ else
 end
 
 % Close
-try
-    ma = SimBiology.web.desktophandler.getModelAnalyzer();
-    if ~isempty(ma) && isfield(ma, 'webWindow') && isvalid(ma.webWindow)
-        ma.webWindow.close();
-    end
-catch
-end
+closeSimBiologyApps("analyzer");
 ```
 
 ---
@@ -106,28 +85,28 @@ end
 
 ---
 
-## Full Session Cleanup
+## Cleaning Up
 
-Close both apps before `sbioreset`:
+The user's session may hold models and open apps that aren't yours. Clean up
+only what you created:
 
 ```matlab
-% Close Builder
-try
-    mb = SimBiology.web.desktophandler.getModelBuilder();
-    if ~isempty(mb) && isfield(mb, 'webWindow') && isvalid(mb.webWindow)
-        mb.webWindow.close();
-    end
-catch, end
-% Close Analyzer
-try
-    ma = SimBiology.web.desktophandler.getModelAnalyzer();
-    if ~isempty(ma) && isfield(ma, 'webWindow') && isvalid(ma.webWindow)
-        ma.webWindow.close();
-    end
-catch, end
-pause(1);
-sbioreset;
+builderWasOpen = isAppOpen('builder');   % before you open it
+openLiveBuilder(model);
+% ... work ...
+if ~builderWasOpen
+    closeSimBiologyApps("builder");      % close it before deleting the model it shows
+end
+delete(model);                           % each model you created
 ```
+
+- Close an app before deleting the model it shows. Deleting the model doesn't
+  close the app, so it would stay open on a model that no longer exists.
+- `sbioreset` deletes every model in the session, including the user's. Use it
+  only when the user asks. It doesn't close the apps either, so close them
+  first (`closeSimBiologyApps()` closes both).
+- `sbioroot().Models` lists the models in the session (`sbioroot` needs `()`
+  before indexing).
 
 
 ----

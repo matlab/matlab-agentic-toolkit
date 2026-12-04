@@ -15,6 +15,8 @@ sv = simbio.diagram.getBlock(species);         % all properties as struct
 pos = simbio.diagram.getBlock(species, 'Position');  % single property
 ```
 
+Pass property names as char. `getBlock(species, "Position")` (a string) returns a cell instead of the numeric array.
+
 For cloned species, specify the connected expression:
 ```matlab
 pos = simbio.diagram.getBlock(species, reaction, 'Position');
@@ -107,7 +109,7 @@ simbio.diagram.joinBlock(sp, expr(2));  % keep clone at expr(2)
 ### Read all positions in a model
 
 ```matlab
-model = getModelByUUID(modelId);
+% model: the SimBiology model object you're working with
 allSpecies = model.Species;
 for i = 1:numel(allSpecies)
     pos = simbio.diagram.getBlock(allSpecies(i), 'Position');

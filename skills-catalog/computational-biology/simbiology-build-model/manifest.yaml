@@ -2,14 +2,15 @@
 schema-version: 1
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 scope: product-specific
-version: "2.0"
+version: "2.1"
+human-description: Build SimBiology models from scratch, modify existing ones, and generate diagram layouts.
 matlab-release: ">=R2026a"
+toolkit: matlab-agentic-toolkit
+required-products:
+  - SimBiology
+optional-products: []
 required-tools:
   - evaluate_matlab_code
   - check_matlab_code
   - run_matlab_file
 required-skills: []
-required-products:
-  - SimBiology
-human-description: Build SimBiology models from scratch, modify existing ones, and generate diagram layouts.
-toolkit: matlab-agentic-toolkit

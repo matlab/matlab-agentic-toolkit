@@ -29,6 +29,13 @@ disp(t)
 
 This returns a table with columns for MATLAB and MEX execution times.
 
+`coder.perfCompare` types each input from its run-time value with `coder.typeof`, so every input is fixed-size, and it takes no compile-time input types: its only name-value arguments are `ConfigNames` and `CompareWithMATLAB`. To build the MEX with your own input types, for example variable-size bounds or a `coder.Constant`, time it with `coder.timeit` and its `CompileArgs` argument:
+
+```matlab
+compileArgs = {coder.typeof(0, [10000 1], [true false]), coder.Constant(int32(64))};
+t = coder.timeit('myFunction', 1, {randn(10000, 1), int32(64)}, CompileArgs=compileArgs);
+```
+
 #### Reusing a Config (avoid redundant codegen)
 
 If you already have a codegen config or want specific settings for the MEX:
@@ -126,18 +133,21 @@ Common optimizations to the MATLAB source that improve generated code performanc
 
 ```matlab
 cfg = coder.config('mex');
-cfg.TargetLang = 'C++';
+cfg.SIMDAcceleration = 'Full';      % AVX2 SIMD (default 'Portable' is SSE2)
 
-% Reduce runtime checks (safe when you trust input validity)
+% Reduce runtime checks (only for well-qualified inputs; see the warning below)
 cfg.IntegrityChecks = false;        % Skip array bounds, dimension checks
 cfg.ResponsivenessChecks = false;   % Skip Ctrl+C polling in loops
 cfg.SaturateOnIntegerOverflow = false; % Skip overflow saturation
+cfg.ExtrinsicCalls = false;         % Skip calls back into MATLAB
 
 % Inlining control (default is 'Speed'; use 'Always' to force full inlining)
 cfg.InlineBetweenUserFunctions = 'Always';
 cfg.InlineBetweenUserAndMathWorksFunctions = 'Always';
 cfg.InlineBetweenMathWorksFunctions = 'Always';
 ```
+
+> **Warning: runtime checks.** Disabling `IntegrityChecks` is an optimization that reduces MEX run time; the checks are on by default. Without memory integrity checks, an out-of-bounds index or a size mismatch can corrupt data, crash MATLAB, or cause other unpredictable behavior. Disable them only for well-qualified inputs: run the MEX with checks on across those inputs first, and confirm that the bounds checks are unnecessary. With `ResponsivenessChecks = false`, Ctrl+C cannot interrupt the MEX.
 
 #### Re-measure After Optimization
 
@@ -183,6 +193,7 @@ After applying function-level or config changes, re-run the profiling workflow (
 
 - Always establish a baseline with `coder.timeit` before optimizing
 - Use `coder.perfCompare` when comparing MATLAB vs MEX or multiple configurations
+- Take every timing measurement with `coder.timeit` or `coder.perfCompare`, including the MATLAB baseline: `coder.perfCompare` already reports the MATLAB time and runs each configuration many times. Do not add separate `timeit` or `tic`/`toc` measurements. If two configurations differ by only a few percent, report the difference as within noise instead of re-timing by hand.
 - Pass `CoderConfig` to `coder.timeit` to reuse an existing config and avoid redundant code generation
 - Pass `CompileArgs` when input types differ from the runtime values (e.g., variable-size)
 - Profile the generated MEX (`_mex` suffix), never the interpreted MATLAB function

@@ -1,0 +1,53 @@
+{
+  "board": "UnoR4Minima",
+  "family": "arduino",
+  "totalPinsPerSide": {"left": 14, "right": 18},
+  "voltage": "5V",
+  "servoPins": ["D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "A0", "A1", "A2", "A3", "A4", "A5"],
+  "pwmPins": ["D3", "D5", "D6", "D9", "D10", "D11"],
+  "fixedPins": {
+    "SPI":  {"SDO": "D11", "SDI": "D12", "SCK": "D13", "CS": "D10"},
+    "I2C":  {"SDA": "A4", "SCL": "A5"}
+  },
+  "pins": {
+    "BOOT":  {"side": "left", "row": 1},
+    "IOREF": {"side": "left", "row": 2},
+    "RST_L": {"side": "left", "row": 3},
+    "3V3":   {"side": "left", "row": 4},
+    "5V":    {"side": "left", "row": 5},
+    "GND_L1":{"side": "left", "row": 6},
+    "GND_L2":{"side": "left", "row": 7},
+    "VIN":   {"side": "left", "row": 8},
+    "A0":    {"side": "left", "row": 9},
+    "A1":    {"side": "left", "row": 10},
+    "A2":    {"side": "left", "row": 11},
+    "A3":    {"side": "left", "row": 12},
+    "A4":    {"side": "left", "row": 13},
+    "A5":    {"side": "left", "row": 14},
+    "SCL":   {"side": "right", "row": 1},
+    "SDA":   {"side": "right", "row": 2},
+    "AREF":  {"side": "right", "row": 3},
+    "GND_R": {"side": "right", "row": 4},
+    "D13":   {"side": "right", "row": 5},
+    "D12":   {"side": "right", "row": 6},
+    "D11":   {"side": "right", "row": 7},
+    "D10":   {"side": "right", "row": 8},
+    "D9":    {"side": "right", "row": 9},
+    "D8":    {"side": "right", "row": 10},
+    "D7":    {"side": "right", "row": 11},
+    "D6":    {"side": "right", "row": 12},
+    "D5":    {"side": "right", "row": 13},
+    "D4":    {"side": "right", "row": 14},
+    "D3":    {"side": "right", "row": 15},
+    "D2":    {"side": "right", "row": 16},
+    "D1":    {"side": "right", "row": 17},
+    "D0":    {"side": "right", "row": 18}
+  },
+  "pinAliases": {
+    "GND": "GND_R",
+    "RST": "RST_L",
+    "3.3V": "3V3",
+    "TX": "D1",
+    "RX": "D0"
+  }
+}

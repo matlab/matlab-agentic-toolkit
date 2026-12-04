@@ -1,0 +1,51 @@
+{
+  "board": "ProMini328_3V",
+  "family": "arduino",
+  "totalPinsPerSide": {"left": 12, "right": 12, "bottom": 4},
+  "voltage": "3.3V",
+  "servoPins": ["D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "A0", "A1", "A2", "A3", "A4", "A5"],
+  "pwmPins": ["D3", "D5", "D6", "D9", "D10", "D11"],
+  "fixedPins": {
+    "SPI":  {"SDO": "D11", "SDI": "D12", "SCK": "D13", "CS": "D10"},
+    "I2C":  {"SDA": "A4", "SCL": "A5"}
+  },
+  "pins": {
+    "TX":    {"side": "left", "row": 1},
+    "RX":    {"side": "left", "row": 2},
+    "RST_L": {"side": "left", "row": 3},
+    "GND_L": {"side": "left", "row": 4},
+    "D2":    {"side": "left", "row": 5},
+    "D3":    {"side": "left", "row": 6},
+    "D4":    {"side": "left", "row": 7},
+    "D5":    {"side": "left", "row": 8},
+    "D6":    {"side": "left", "row": 9},
+    "D7":    {"side": "left", "row": 10},
+    "D8":    {"side": "left", "row": 11},
+    "D9":    {"side": "left", "row": 12},
+    "RAW":   {"side": "right", "row": 1},
+    "GND_R": {"side": "right", "row": 2},
+    "RST_R": {"side": "right", "row": 3},
+    "VCC":   {"side": "right", "row": 4},
+    "A3":    {"side": "right", "row": 5},
+    "A2":    {"side": "right", "row": 6},
+    "A1":    {"side": "right", "row": 7},
+    "A0":    {"side": "right", "row": 8},
+    "D13":   {"side": "right", "row": 9},
+    "D12":   {"side": "right", "row": 10},
+    "D11":   {"side": "right", "row": 11},
+    "D10":   {"side": "right", "row": 12},
+    "A4":    {"side": "bottom", "row": 1},
+    "A5":    {"side": "bottom", "row": 2},
+    "A6":    {"side": "bottom", "row": 3},
+    "A7":    {"side": "bottom", "row": 4}
+  },
+  "pinAliases": {
+    "GND": "GND_R",
+    "RST": "RST_R",
+    "SDA": "A4",
+    "SCL": "A5",
+    "VIN": "RAW",
+    "3V3": "VCC",
+    "3.3V": "VCC"
+  }
+}

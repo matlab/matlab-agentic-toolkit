@@ -15,7 +15,7 @@ The skills catalog organizes agent skills into groups. Each group contains one o
 <!-- BEGIN SKILLS -->
 ### MATLAB Core ([`matlab-core`](./matlab-core/))
 
-Create, debug, review, and manage MATLAB&reg; code and installations
+Manage installations, read documentation, and review and debug code using the MATLAB&reg; MCP Server
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
@@ -94,7 +94,7 @@ Supports Aerospace Toolbox&trade;
 
 ### AI and Statistics ([`ai-and-statistics`](./ai-and-statistics/))
 
-Supports Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, MATLAB Compiler SDK&trade;, MATLAB Report Generator&trade;, Optimization Toolbox&trade;, Parallel Computing Toolbox&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, and Deep Learning Toolbox Converter for TensorFlow Models&trade;
+Supports Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, and Deep Learning Toolbox Converter for TensorFlow Models&trade;
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
@@ -135,7 +135,7 @@ Supports MATLAB Drive&trade;
 
 ### Code Generation ([`code-generation`](./code-generation/))
 
-Supports Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, Parallel Computing Toolbox, and MATLAB Coder Support Package for PyTorch and LiteRT Models&trade;
+Supports Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, and MATLAB Coder Support Package for PyTorch and LiteRT Models&trade;
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
@@ -147,13 +147,15 @@ Supports Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, M
 
 ### Computational Biology ([`computational-biology`](./computational-biology/))
 
-Supports SimBiology&trade; and Statistics and Machine Learning Toolbox
+Supports Bioinformatics Toolbox&trade; and SimBiology&trade;
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
+| `matlab-analyze-bioinformatics-data` | Analyze bioinformatics data with Bioinformatics Toolbox. |
+| `matlab-build-biopipeline` | Build, run, and debug data processing pipelines and the Biopipeline Designer app. |
 | `simbiology-build-model` | Build SimBiology models from scratch, modify existing ones, and generate diagram layouts. |
 | `simbiology-fit-model` | Fit SimBiology model parameters to data. |
-| `simbiology-simulate-model` | Run simulations, sweep parameters, explore what-if scenarios, and perform sensitivity analysis on SimBiology models. |
+| `simbiology-simulate-model` | Run simulations, sweep parameters, explore dosing scenarios, and perform sensitivity analysis on SimBiology models. |
 
 ### Computational Finance ([`computational-finance`](./computational-finance/))
 
@@ -196,7 +198,7 @@ Supports Computer Vision Toolbox, Deep Learning Toolbox, Image Processing Toolbo
 
 ### Math and Optimization ([`math-and-optimization`](./math-and-optimization/))
 
-Supports Optimization Toolbox, Partial Differential Equation Toolbox&trade;, and Symbolic Math Toolbox&trade;
+Supports Optimization Toolbox&trade;, Partial Differential Equation Toolbox&trade;, and Symbolic Math Toolbox&trade;
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
@@ -206,7 +208,7 @@ Supports Optimization Toolbox, Partial Differential Equation Toolbox&trade;, and
 
 ### Parallel Computing ([`parallel-computing`](./parallel-computing/))
 
-Supports Parallel Computing Toolbox and MATLAB Parallel Server&trade;
+Supports Parallel Computing Toolbox&trade; and MATLAB Parallel Server&trade;
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
@@ -227,10 +229,11 @@ Supports Mapping Toolbox&trade;, Phased Array System Toolbox&trade;, Radar Toolb
 | `matlab-design-scenario` | Design, simulate, and analyze 3D geographic scenarios with terrain, buildings, and actors. |
 | `matlab-import-tracking-data` | Import raw tracking data (CSV, XLSX, TXT, or MATLAB tables) into objectDetection arrays and objectTrack arrays used by Sensor Fusion and Tracking Toolbox. |
 | `matlab-simulate-radar-detections` | Simulate statistical radar detections for surveillance and tracking radar scenarios. |
+| `matlab-troubleshoot-ti-mmwave-radar-setup` | Diagnose Texas Instruments&reg; mmWave radar and DCA1000 setup and connection failures. |
 
 ### Reporting and Database Access ([`reporting-and-database-access`](./reporting-and-database-access/))
 
-Supports Database Toolbox&trade;, MATLAB Report Generator, Parallel Computing Toolbox, and Simulink Report Generator&trade;
+Supports Database Toolbox&trade;, MATLAB Report Generator&trade;, and Simulink Report Generator&trade;
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
@@ -313,6 +316,7 @@ Supports Data Acquisition Toolbox&trade;, Image Acquisition Toolbox&trade;, Imag
 | `matlab-discover-hardware` | Discover, inspect, and set up MATLAB-supported hardware devices via helper functions. |
 | `matlab-enhance-camera-image` | Diagnose and enhance image quality from cameras connected via Image Acquisition Toolbox. |
 | `matlab-find-pi-assets` | Find and query PI Data Archive tags and Asset Framework elements using piclient and afclient. |
+| `matlab-guide-hardware-wiring` | Guide hardware wiring and debug circuits for MATLAB-connected boards. |
 | `matlab-import-export-vehicle-data` | Import, decode, and export vehicle network data from/to log files (ASC, BLF, MDF, DAT, TXT) with correct handling of polymorphic return types, CAN/CAN FD/LIN decode pipelines, and MDF/BLF writing workflows. |
 | `matlab-modernize-daq` | Port legacy session-based Data Acquisition Toolbox code to the modern DataAcquisition interface. |
 | `matlab-use-cameras` | Connect to and acquire images from cameras using Image Acquisition Toolbox videoinput interface. |
