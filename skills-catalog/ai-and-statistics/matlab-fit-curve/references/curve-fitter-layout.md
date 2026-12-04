@@ -284,14 +284,14 @@ Located in the upper-right side panel. Shows options specific to the selected fi
 ### Custom
 
 #### Custom Equation
-- Saved options controls **(R2025a+)**: "Select to apply" dropdown, Save button (disk icon), Manage button (see [Saved Custom Equations](#saved-custom-equations) below)
+- Saved options controls **(R2025a+)**: "Select to apply" dropdown, Save button (disk icon), Manage button (see [Saved Custom Equations](#saved-custom-equations-r2025a) below)
 - Independent/Dependent variable fields
 - Equation text area (multiline)
 - Shortcuts dropdown
 - Advanced Options (nonlinear)
 
 #### Linear Fitting
-- Saved options controls **(R2025a+)**: "Select to apply" dropdown, Save button (disk icon), Manage button (see [Saved Custom Equations](#saved-custom-equations) below)
+- Saved options controls **(R2025a+)**: "Select to apply" dropdown, Save button (disk icon), Manage button (see [Saved Custom Equations](#saved-custom-equations-r2025a) below)
 - Independent/Dependent variable fields
 - Coefficients/Terms table with editable coefficient names and term expressions, Add/Delete buttons
 - Shortcuts dropdown

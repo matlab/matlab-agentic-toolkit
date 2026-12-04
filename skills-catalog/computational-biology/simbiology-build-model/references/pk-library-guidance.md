@@ -53,8 +53,11 @@ pkmd.addCompartment('Central', ...
 
 | Option | Effect |
 |--------|--------|
-| `'HasResponseVariable', true` | Marks drug concentration as observed output |
-| `'HasLag', true` | Adds `TLag_Central` lag-time parameter |
+| `'HasResponseVariable', true` | Marks drug concentration as observed output (default true) |
+| `'HasLag', true` | Marks `TLag_Central` as the lag parameter in `modelMap` |
+
+`construct` always creates `ka_*`, `Tk0_*` and `TLag_*` parameters for each
+compartment, even when unused, and already sets units (liter, milligram, 1/hour).
 
 ## Common Models
 
@@ -71,7 +74,7 @@ Produces:
 - Species: `Dose_Central`, `Drug_Central`
 - Parameters: `ka_Central`, `Cl_Central`, `ke_Central`
 - Reactions: `Dose_Central -> Drug_Central` (MassAction), `Drug_Central -> null` (MassAction)
-- Rules: `ke_Central = Cl_Central / Central`
+- Rules (initialAssignment): `ke_Central = Cl_Central / Central`
 - Dose target: `Drug_Central`
 
 ### 1-compartment, first-order absorption, linear clearance
@@ -99,7 +102,7 @@ pkmd.addCompartment('Peripheral');
 Adds:
 - Species: `Dose_Peripheral`, `Drug_Peripheral`
 - Parameters: `Q12`, `k12`, `k21`
-- Reactions: `Central.Drug_Central <-> Peripheral.Drug_Peripheral`
+- Reactions: `Central.Drug_Central <-> Peripheral.Drug_Peripheral`, `Peripheral.Dose_Peripheral -> Peripheral.Drug_Peripheral`
 - Rules: `k12 = Q12 / Central`, `k21 = Q12 / Peripheral`
 
 ### 1-compartment, bolus, Michaelis-Menten elimination
@@ -155,15 +158,34 @@ model.Name = 'PK_1comp_BolusIV';
 
 % Set parameter values
 p = sbioselect(model, 'Type', 'parameter', 'Name', 'Cl_Central');
-p.Value = 5;  % L/hr
+p.Value = 5;  % L/hr (units already set by construct)
 
 % Set compartment volume
 comp = model.Compartments(1);
 comp.Value = 50;  % L
+```
 
-% Add units
-p.Units = 'liter/hour';
-comp.Units = 'liter';
+Keep the two-step form. Assigning through the call, `sbioselect(...).Value = 5`, errors.
+
+## Reading Results
+
+Results use the PK library names. Select states as `Central.Drug_Central` and
+`Peripheral.Drug_Peripheral`, not `Drug`. `Drug_*` species are concentrations
+(milligram/liter), so multiply by the compartment volume for an amount. Only
+the `Drug_*` species are logged by default.
+
+```matlab
+d = sbiodose('IVBolus', 'schedule');
+d.TargetName = modelMap.Dosed{1};          % 'Central.Drug_Central'
+d.Amount = 500; d.Time = 0;
+cs = getconfigset(model);
+cs.StopTime = 24;
+cs.SolverOptions.OutputTimes = 0:1:24;     % exact sample times
+sd = selectbyname(sbiosimulate(model, cs, d), ...
+    {'Central.Drug_Central', 'Peripheral.Drug_Peripheral'});
+conc6h = sd.Data(sd.Time == 6, :);         % mg/L at 6 h, one column per state
+peri = sbioselect(model, 'Type', 'compartment', 'Name', 'Peripheral');
+periAmount6h = conc6h(2) * peri.Value;     % mg
 ```
 
 

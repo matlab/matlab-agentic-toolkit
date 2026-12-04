@@ -1,0 +1,202 @@
+{
+  "Uno": {
+    "family": "arduino",
+    "formFactor": "shield",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "power/analog header", "right": "digital header"},
+    "notes": ["Female header sockets: the board sits beside the breadboard; use male-to-male jumpers.", "D0/D1 carry MATLAB's own USB link; leave them free.", "A4/A5 double as I2C SDA/SCL."],
+    "avoidPins": ["D0", "D1"]
+  },
+  "UnoR4WiFi": {
+    "family": "arduino",
+    "formFactor": "shield",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "power/analog header", "right": "digital header"},
+    "notes": ["Female header sockets: the board sits beside the breadboard; use male-to-male jumpers.", "MATLAB can't use D0/D1 on this board; leave them free.", "A4/A5 double as I2C SDA/SCL."],
+    "avoidPins": ["D0", "D1"]
+  },
+  "UnoR4Minima": {
+    "family": "arduino",
+    "formFactor": "shield",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "power/analog header", "right": "digital header"},
+    "notes": ["Female header sockets: the board sits beside the breadboard; use male-to-male jumpers.", "MATLAB can't use D0/D1 on this board; leave them free.", "A4/A5 double as I2C SDA/SCL."],
+    "avoidPins": ["D0", "D1"]
+  },
+  "Nano3": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["5V logic.", "D0/D1 carry MATLAB's own USB link; leave them free.", "A4/A5 double as I2C SDA/SCL. A6/A7 are analog input only."],
+    "inputOnlyPins": ["A6", "A7"]
+  },
+  "Nano33IoT": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"5V": "usb-jumper", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["3.3V logic: 5V signals damage the pins.", "5V pin is dead unless the VUSB solder jumper is closed; power 5V parts externally.", "A4/A5 are wired to I2C; readVoltage fails on them."]
+  },
+  "Nano33BLE": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"5V": "usb-jumper", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["3.3V logic: 5V signals damage the pins.", "5V pin is dead unless the VUSB solder jumper is closed; power 5V parts externally.", "A4/A5 are wired to I2C; readVoltage fails on them."]
+  },
+  "Nano33BLESense": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"5V": "usb-jumper", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["3.3V logic: 5V signals damage the pins.", "5V pin is dead unless the VUSB solder jumper is closed; power 5V parts externally.", "A4/A5 are wired to I2C; readVoltage fails on them.", "Connect with arduino(port, 'Nano33BLE'); draw with 'Nano33BLESense'."]
+  },
+  "NanoESP32": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"VIN": "external", "VBUS": "usb"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["3.3V logic: 5V signals damage the pins.", "MATLAB has no serial device on this board.", "There is no 5V pin: VBUS carries USB 5V (it is off when the board runs from VIN)."]
+  },
+  "ProMini328_5V": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"VCC": "adapter", "RAW": "external"},
+    "landmarks": {"rowStart": "FTDI header", "rowEnd": "far"},
+    "headers": {"bottom": "A4–A7 inner pads"},
+    "notes": ["No USB: power and program it through an FTDI adapter on the FTDI header.", "VCC is 5V and there is no 3.3V pin.", "A4-A7 are inner pads (flying jumpers).", "A6/A7 are analog inputs only (no digital use)."],
+    "inputOnlyPins": ["A6", "A7"]
+  },
+  "ProMini328_3V": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"VCC": "adapter", "RAW": "external"},
+    "landmarks": {"rowStart": "FTDI header", "rowEnd": "far"},
+    "headers": {"bottom": "A4–A7 inner pads"},
+    "notes": ["No USB: power and program it through an FTDI adapter on the FTDI header.", "3.3V logic: 5V signals damage the pins.", "A4-A7 are inner pads (flying jumpers).", "A6/A7 are analog inputs only (no digital use)."],
+    "inputOnlyPins": ["A6", "A7"]
+  },
+  "Mega2560": {
+    "family": "arduino",
+    "formFactor": "shield",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "power/analog header", "right": "digital header", "bottom-inner": "double header (inner row)", "bottom-outer": "double header (outer row)"},
+    "notes": ["Female header sockets: the board sits beside the breadboard; use male-to-male jumpers.", "D0/D1 carry MATLAB's own USB link; leave them free.", "I2C is D20/D21; serial ports 1-3 are D18/D19, D16/D17, D14/D15."],
+    "avoidPins": ["D0", "D1"]
+  },
+  "MegaADK": {
+    "family": "arduino",
+    "formFactor": "shield",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "power/analog header", "right": "digital header", "bottom-inner": "double header (inner row)", "bottom-outer": "double header (outer row)"},
+    "notes": ["Female header sockets: the board sits beside the breadboard; use male-to-male jumpers.", "D0/D1 carry MATLAB's own USB link; leave them free.", "I2C is D20/D21; serial ports 1-3 are D18/D19, D16/D17, D14/D15."],
+    "avoidPins": ["D0", "D1"]
+  },
+  "Due": {
+    "family": "arduino",
+    "formFactor": "shield",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "power/analog header", "right": "digital header", "bottom-inner": "double header (inner row)", "bottom-outer": "double header (outer row)", "icsp": "6-pin SPI header"},
+    "notes": ["Female header sockets: the board sits beside the breadboard; use male-to-male jumpers.", "3.3V logic: 5V signals damage the pins.", "Serial ports 1-3 are D18/D19, D16/D17, D14/D15.", "SPI is only on the 6-pin SPI header (SDI pin 1, SCK pin 3, SDO pin 4), not on the digital pins; use any digital pin, e.g. D10, for CS."],
+    "avoidPins": ["D0", "D1"]
+  },
+  "Leonardo": {
+    "family": "arduino",
+    "formFactor": "shield",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "power/analog header", "right": "digital header", "icsp": "6-pin ICSP header"},
+    "notes": ["Female header sockets: the board sits beside the breadboard; use male-to-male jumpers.", "5V logic.", "SPI is only on the 6-pin ICSP header (SDI pin 1, SCK pin 3, SDO pin 4), not on the digital pins; use any digital pin, e.g. D10, for CS."]
+  },
+  "Micro": {
+    "family": "arduino",
+    "formFactor": "dip",
+    "pinRowSpan": 6,
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["5V logic.", "SPI SDO/SDI/SCK are the MOSI/MISO/SCK pins on the header; use any digital pin, e.g. D10, for CS."]
+  },
+  "MKR1000": {
+    "family": "arduino",
+    "formFactor": "module",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "AREF–D5 header", "right": "5V–D6 header"},
+    "notes": ["Too wide to leave free holes on both sides of one breadboard: it sits beside the breadboard and every pin connects with a female-to-male jumper.", "3.3V logic: 5V signals damage the pins.", "VCC is the 3.3V output; 5V comes from USB."]
+  },
+  "MKR1010": {
+    "family": "arduino",
+    "formFactor": "module",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "AREF–D5 header", "right": "5V–D6 header"},
+    "notes": ["Too wide to leave free holes on both sides of one breadboard: it sits beside the breadboard and every pin connects with a female-to-male jumper.", "3.3V logic: 5V signals damage the pins.", "VCC is the 3.3V output; 5V comes from USB."]
+  },
+  "MKRZero": {
+    "family": "arduino",
+    "formFactor": "module",
+    "powerSource": {"5V": "usb", "VIN": "external"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "headers": {"left": "AREF–D5 header", "right": "5V–D6 header"},
+    "notes": ["Too wide to leave free holes on both sides of one breadboard: it sits beside the breadboard and every pin connects with a female-to-male jumper.", "3.3V logic: 5V signals damage the pins.", "VCC is the 3.3V output; 5V comes from USB."]
+  },
+  "RaspberryPiPico": {
+    "family": "raspberrypi",
+    "formFactor": "dip",
+    "pinRowSpan": 7,
+    "powerSource": {"VBUS": "usb"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["3.3V logic: 5V signals damage the pins.", "In MATLAB code, GPn is 'Dn' (GP15 -> 'D15').", "Analog input only on GP26-GP28.", "Leave RUN and 3V3_EN unwired (they reset or power off the board).", "VSYS is the board's power input (VBUS through a diode when on USB): power 5V parts from VBUS and 3.3V parts from 3V3 (keep the 3V3 load under 300 mA)."]
+  },
+  "RaspberryPiPicoW": {
+    "family": "raspberrypi",
+    "formFactor": "dip",
+    "pinRowSpan": 7,
+    "powerSource": {"VBUS": "usb"},
+    "landmarks": {"rowStart": "USB", "rowEnd": "far"},
+    "notes": ["3.3V logic: 5V signals damage the pins.", "In MATLAB code, GPn is 'Dn' (GP15 -> 'D15').", "Analog input only on GP26-GP28.", "Leave RUN and 3V3_EN unwired (they reset or power off the board).", "VSYS is the board's power input (VBUS through a diode when on USB): power 5V parts from VBUS and 3.3V parts from 3V3 (keep the 3V3 load under 300 mA)."]
+  },
+  "ESP32WROOMDevKitV1": {
+    "family": "esp32",
+    "formFactor": "module",
+    "powerSource": {"VIN": "usb"},
+    "landmarks": {"rowStart": "antenna", "rowEnd": "USB"},
+    "headers": {"left": "EN–VIN header", "right": "D23–3V3 header"},
+    "notes": ["Too wide to leave free holes on both sides of one breadboard: it sits beside the breadboard and every pin connects with a female-to-male jumper.", "3.3V logic: 5V signals damage the pins.", "D34-D39 are input-only and have no internal pull-ups.", "Boot pins D2, D5, D12, D15: avoid pull-ups/pull-downs there (this board has no D0). D2 drives the on-board LED and is fine for an output."],
+    "avoidPins": ["D12", "D15"],
+    "inputOnlyPins": ["D34", "D35", "D36", "D39"]
+  },
+  "ESP32WROOMDevKitC": {
+    "family": "esp32",
+    "formFactor": "module",
+    "powerSource": {"5V": "usb"},
+    "landmarks": {"rowStart": "antenna", "rowEnd": "USB"},
+    "headers": {"left": "3V3–5V header", "right": "GND–D15 header"},
+    "notes": ["Too wide to leave free holes on both sides of one breadboard: it sits beside the breadboard and every pin connects with a female-to-male jumper.", "3.3V logic: 5V signals damage the pins.", "D34-D39 are input-only and have no internal pull-ups.", "Boot pins D0, D2, D5, D12, D15: avoid pull-ups/pull-downs there.", "D6-D11 are flash pins: never use them.", "No user LED (the red LED is power only)."],
+    "avoidPins": ["D0", "D2", "D12", "D15"],
+    "inputOnlyPins": ["D34", "D35", "D36", "D39"]
+  },
+  "ESP32S3DevKitM": {
+    "family": "esp32",
+    "formFactor": "module",
+    "powerSource": {"5V": "usb"},
+    "landmarks": {"rowStart": "antenna", "rowEnd": "USB"},
+    "headers": {"left": "3V3–GND header", "right": "GND–D47 header"},
+    "notes": ["Too wide to leave free holes on both sides of one breadboard: it sits beside the breadboard and every pin connects with a female-to-male jumper.", "3.3V logic: 5V signals damage the pins.", "I2C is D8/D9 (not D21/D22).", "MATLAB has no serial device on this board.", "D6-D11 are ordinary GPIO on the S3 (its flash/PSRAM uses GPIO26-32, and only D26 is on the header).", "Boot pins D0, D3, D45, D46; D19/D20 are the native USB pins; D43/D44 are the USB-serial console. Leave them free.", "MATLAB can't use D0/D1 on this board.", "The built-in LED is an addressable RGB LED on D48; writeDigitalPin won't light it."],
+    "avoidPins": ["D0", "D1", "D3", "D19", "D20", "D43", "D44", "D45", "D46"]
+  }
+}

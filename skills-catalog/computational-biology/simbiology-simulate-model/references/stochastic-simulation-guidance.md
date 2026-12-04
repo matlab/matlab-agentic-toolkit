@@ -38,7 +38,7 @@ targetTime = 50;
 proteinAtT = zeros(nRuns, 1);
 for i = 1:nRuns
     [t, x, names] = getdata(allResults{i});
-    idx = find(t >= targetTime, 1);
+    idx = find(t <= targetTime, 1, 'last');  % SSA state holds until the next reaction
     proteinAtT(i) = x(idx, 3);  % adjust column for species of interest
 end
 
@@ -77,8 +77,8 @@ addparameter(model, 'k_prodA', 0.5);
 addparameter(model, 'k_prodB', 0.5);
 addparameter(model, 'k_degA', 0.01);
 addparameter(model, 'k_degB', 0.01);
-addparameter(model, 'k_repA', 0.001);  % B represses A
-addparameter(model, 'k_repB', 0.001);  % A represses B
+addparameter(model, 'k_repA', 0.001);  % A represses B
+addparameter(model, 'k_repB', 0.001);  % B represses A
 
 % Production (constitutive)
 rx1 = addreaction(model, 'null -> ProteinA');

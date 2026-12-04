@@ -4,7 +4,7 @@ description: "Read BEFORE writing any code that builds or simulates OFDM systems
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "1.0"
+  version: "1.1"
 ---
 
 # OFDM System Design
@@ -15,7 +15,7 @@ Use this skill when the user wants to build a custom (non-standard) OFDM transmi
 
 ## When Not To Use
 
-Do NOT use this skill for standards-specific OFDM (use 5G Toolbox for 5G NR, WLAN Toolbox for Wi-Fi, LTE Toolbox for 4G/LTE, Bluetooth Toolbox for Bluetooth, Satellite Communications Toolbox for satellite links).
+Do NOT use this skill for standards-specific OFDM (use 5G Toolbox for 5G NR, WLAN Toolbox for Wi-Fi, LTE Toolbox for 4G/LTE, Bluetooth Toolbox for Bluetooth, Satellite Communications Toolbox for satellite links), or for 6G, pre-6G or OFDM-based ISAC work (use `matlab-simulate-6g-system`).
 
 ## GATE — Ask Before Coding
 

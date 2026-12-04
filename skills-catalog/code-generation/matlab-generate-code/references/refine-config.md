@@ -21,9 +21,9 @@ If the user has multiple goals, identify the primary one and note which tradeoff
 ### Step 2: Select Config Type
 
 ```matlab
-cfg = coder.config('mex');   % MEX targets (acceleration/verification)
-cfg = coder.CodeConfig;      % lib/dll/exe — MATLAB Coder only
-cfg = coder.config('lib');   % lib/dll/exe — Embedded Coder when installed
+coder.config('mex')                    % MEX targets (acceleration/verification)
+coder.config('lib', 'ecoder', false)   % lib/dll/exe — MATLAB Coder only
+coder.config('lib')                    % lib/dll/exe — Embedded Coder when installed
 ```
 
 `coder.config('lib')` returns `coder.EmbeddedCodeConfig` when Embedded Coder is installed, otherwise `coder.CodeConfig`. Confirm with `class(cfg)` after construction.
@@ -33,7 +33,7 @@ cfg = coder.config('lib');   % lib/dll/exe — Embedded Coder when installed
 Property names, defaults, and availability per config type drift across MATLAB releases. Before recommending settings, introspect the user's actual config via `mcp__matlab__evaluate_matlab_code`:
 
 ```matlab
-cfg = coder.config('lib');     % or 'mex', or coder.CodeConfig
+cfg = coder.config('lib');     % or 'mex', or ('lib', 'ecoder', false)
 class(cfg)                     % confirm config class
 properties(cfg)                % full property list for this version
 disp(cfg)                      % current values for every property
@@ -69,9 +69,9 @@ For source-code patterns that avoid dynamic memory allocation (preallocation, bo
 cfg = coder.config('lib');
 cfg.TargetLang = 'C++';
 cfg.BuildConfiguration = 'Faster Runs';
-cfg.InlineBetweenUserFunctions = 'Speed';
-cfg.InlineBetweenMathWorksFunctions = 'Speed';
-cfg.InlineBetweenUserAndMathWorksFunctions = 'Speed';
+cfg.InlineBetweenUserFunctions = 'Always';
+cfg.InlineBetweenMathWorksFunctions = 'Always';
+cfg.InlineBetweenUserAndMathWorksFunctions = 'Always';
 cfg.EnableMemcpy = true;
 cfg.EnableOpenMP = true;
 cfg.EnableAutoParallelization = true;
@@ -98,8 +98,12 @@ For MEX speed specifically:
 ```matlab
 cfg = coder.config('mex');
 cfg.SIMDAcceleration = 'Full';
+cfg.InlineBetweenUserFunctions = 'Always';
+cfg.InlineBetweenMathWorksFunctions = 'Always';
+cfg.InlineBetweenUserAndMathWorksFunctions = 'Always';
 cfg.IntegrityChecks = false;            % see safety note below
 cfg.ResponsivenessChecks = false;
+cfg.SaturateOnIntegerOverflow = false;
 cfg.ExtrinsicCalls = false;
 ```
 
@@ -113,7 +117,7 @@ cfg.ExtrinsicCalls = false;
 
 Intel/AMD only; other platforms get scalar (non-SIMD) code regardless. MATLAB Coder checks the host CPU and compiler and uses compatible intrinsics up to the requested level. Use `SIMDAcceleration` whenever the target is a MEX; use `InstructionSetExtensions` for lib/dll/exe targets.
 
-**IntegrityChecks safety:** Before disabling, first generate and run the MEX with `IntegrityChecks = true` (the default). Exercise it with all expected runtime inputs and confirm no bounds or dimension errors occur. Only then set `IntegrityChecks = false` — without checks, out-of-bounds access crashes MATLAB with no diagnostic.
+**IntegrityChecks safety:** Disabling `IntegrityChecks` is an optimization that reduces MEX run time; the checks are on by default. Without memory integrity checks, an out-of-bounds index or a size mismatch can corrupt data, crash MATLAB, or cause other unpredictable behavior. Disable them only for well-qualified inputs: run the MEX with checks on across those inputs first, and confirm that the bounds checks are unnecessary.
 
 #### Readable / Traceable Output
 
@@ -126,8 +130,9 @@ cfg.InlineBetweenUserFunctions = 'Readability';
 cfg.InlineBetweenMathWorksFunctions = 'Readability';
 cfg.InlineBetweenUserAndMathWorksFunctions = 'Readability';
 cfg.PreserveArrayDimensions = true;
-cfg.UsePrecompiledLibraries = 'Avoid';   % emit source instead of linking precompiled libs
 ```
+
+`PreserveArrayDimensions = true` generates N-D C arrays with N-D indexing (`y[2][1]` for `y(2,3)` of a 3x4 matrix, column first) instead of flattened indexes (`y[7]`), so indexing in the C maps back to the MATLAB source. Keep it for readable output even when the user also cares about performance.
 
 On `coder.EmbeddedCodeConfig`: `cfg.MATLABFcnDesc = true` and `cfg.EnableTraceability = true` for additional traceability.
 
@@ -175,7 +180,7 @@ These interactions are not obvious from any single property's documentation:
 | `EnableVariableSizing = false` | Ensure all dimensions are compile-time constants | Constants can come from `coder.Constant` entrypoint inputs, `coder.const(...)` expressions, or variables codegen can constant-fold from the calling context |
 | `EnableDynamicMemoryAllocation = false` | Raise `StackUsageMax` | Worst-case arrays land on the stack; signal/image code commonly needs 512KB+ |
 | `SaturateOnIntegerOverflow = false` | Verify overflow is impossible | Without saturation, overflow wraps silently (C behavior) |
-| `IntegrityChecks = false` (MEX) | First run with checks enabled on all expected inputs | No runtime bounds checking — out-of-bounds crashes MATLAB without diagnostic |
+| `IntegrityChecks = false` (MEX) | Only for well-qualified inputs, after a run with checks on shows the bounds checks are unnecessary | Without checks, a violation can corrupt data, crash MATLAB, or behave unpredictably |
 | `EnableOpenMP = true` | Set `NumberOfCpuThreads` for determinism | `0` uses all cores; specific count gives reproducible behavior |
 | `PurelyIntegerCode = true` | Audit the full call graph for floats | Codegen errors if any float operation exists, including in called library code |
 

@@ -7,9 +7,12 @@ Optimization patterns for generated C/C++ code: vectorization, loop structures, 
 Vectorized code is much more likely to generate SIMD instructions (SSE, AVX).
 
 ```matlab
+%#codegen
 % GOOD: vectorized — likely SIMD
 y = a .* b + c;
+```
 
+```matlab
 % BAD: scalar loop — unlikely auto-vectorized
 for i = 1:length(a), y(i) = a(i) * b(i) + c(i); end
 ```
@@ -21,7 +24,10 @@ Prefer element-wise operators (`.* `, `./ `, `.^`) and array slicing over explic
 Fuse loops over the same range into one pass — improves cache locality and reduces loop overhead.
 
 ```matlab
+%#codegen
 % GOOD: fused
+y = zeros(1, n);
+z = zeros(1, n);
 for i = 1:n
     y(i) = a(i) * b(i);
     z(i) = y(i) + c(i);
@@ -33,7 +39,9 @@ end
 Generated code uses column-major layout by default (same as MATLAB). Inner loop should iterate over the first (row) index for contiguous access.
 
 ```matlab
+%#codegen
 % GOOD: inner loop over rows — contiguous in column-major
+A = zeros(rows, cols);
 for j = 1:cols
     for i = 1:rows
         A(i, j) = compute(i, j);
@@ -59,6 +67,7 @@ end
 **`assert` as size hints (`%<HINT>`):** Narrow the code generator's size inference:
 
 ```matlab
+%#codegen
 assert(numel(obj.x) <= L);       %<HINT>  — bounds for stack allocation
 assert(numel(x) >= 2); %<HINT>            — eliminates scalar-specific branches
 ```
@@ -70,8 +79,12 @@ Numeric literals default to `double`, forcing float-to-int casts at every array 
 ```matlab
 % BAD: double index — cast overhead at every access
 for i = 1:n, y(i) = x(i) * 2; end
+```
 
+```matlab
+%#codegen
 % GOOD: unsigned integer index
+y = zeros(size(x));
 for i = uint32(1):uint32(n), y(i) = x(i) * 2; end
 
 % Cast find() output to integer
@@ -83,7 +96,11 @@ idx = uint32(find(x > 0));
 Prefer `x(idx, 1:L)` over `x(idx, :)` when the dimension size is known — gives the code generator a concrete bound for stack allocation.
 
 ```matlab
+%#codegen
 row = A(i, 1:numCols);   % GOOD: concrete bound
+```
+
+```matlab
 row = A(i, :);           % BAD: dimension unbounded for inference
 ```
 
@@ -94,29 +111,35 @@ Vector indexing creates temporary variables. Prefer scalar indexing in loops or 
 ```matlab
 idx = [1, 5, 9, 13];
 subset = data(idx);              % BAD: temporary allocated
+```
 
+```matlab
+%#codegen
+idx = [1, 5, 9, 13];
+subset = zeros(1, numel(idx));
 for k = 1:numel(idx)            % GOOD: scalar loop
     subset(k) = data(idx(k));
 end
+```
 
+```matlab
+%#codegen
 subset = data(1:4);              % GOOD: contiguous range
 ```
 
 ## Avoid Logical Indexing — Temporary Logical Arrays
 
-Logical indexing creates a temporary logical matrix the size of the indexed array. Prefer explicit loops or `find` with scalar indexing.
+When the selected positions follow a known pattern, use linear indexing (a range or stride) instead of a logical mask. The code generator cannot always fuse a computed mask — for variable-size arrays it may build a temporary logical array and make extra passes over the data. Linear indexing computes the output size directly and copies in one pass.
 
 ```matlab
-result = data(data > threshold);  % BAD: temporary logical array
+% BAD: builds a logical mask just to select every other element
+y = x(mod(1:numel(x), 2) == 1);
+```
 
-% GOOD: explicit loop
-count = 0;
-for i = 1:numel(data)
-    if data(i) > threshold
-        count = count + 1;
-        result(count) = data(i);
-    end
-end
+```matlab
+%#codegen
+% GOOD: stride indexing, no mask
+y = x(1:2:end);
 ```
 
 ## Avoid Array Deletion — Temporary Copies
@@ -124,19 +147,21 @@ end
 `x(idx) = []` introduces temporary copies (shift + resize). Build output without unwanted elements instead.
 
 ```matlab
-% BAD: deletion creates temporary copies
-x(3) = [];  x(x < 0) = [];
+% BAD: copies all of x, then builds a temporary mask to delete from y
+y = x;
+y(x < 0) = [];
+```
 
-% GOOD: build output directly
-count = 0;
-for i = 1:numel(x)
-    if x(i) >= 0, count = count + 1; y(count) = x(i); end
-end
+```matlab
+%#codegen
+% GOOD: writes kept elements directly into y, no temporary
+y = x(x >= 0);
 ```
 
 **Cell array deletion (`c(i) = []`) is not supported.** Use a logical mask:
 
 ```matlab
+%#codegen
 ignoreArgsIdx = false(1, numel(varargin));
 for i = uint32(1):uint32(numel(varargin))
     if ~ignoreArgsIdx(i) && strcmp(varargin{i}, 'Option')
@@ -155,7 +180,10 @@ end
 % BAD: variable-size cell — codegen error
 coder.varsize('c');
 result = [c{:}];
+```
 
+```matlab
+%#codegen
 % GOOD: explicit iteration
 result = zeros(1, totalLen);
 pos = uint32(1);
@@ -176,7 +204,10 @@ Ch(nchannel).SigAndTNanPos = [];
 for i = 1:nchannel
     Ch(i).SigAndTNanPos = find(isnan(x(:,i)));
 end
+```
 
+```matlab
+%#codegen
 % GOOD: struct-of-arrays — fixed 2D matrix
 Ch.SigAndTNanPos = zeros(nchannel, maxLen);
 for i = 1:nchannel
@@ -215,7 +246,9 @@ All memory must be stack-allocated with sizes known at compile time.
 8. All `varargin` loops use `coder.unroll`:
 
 ```matlab
-for i = coder.unroll(1:numel(varargin))  % GOOD: resolved at compile time
+%#codegen
+coder.unroll();                  % GOOD: resolved at compile time
+for i = 1:numel(varargin)
     process(varargin{i});
 end
 ```
@@ -225,6 +258,7 @@ end
 DMA-off places all arrays on the stack. Keep upper bounds tight — excessively large bounds waste stack even when actual usage is small.
 
 ```matlab
+%#codegen
 assert(nfft <= 4096); %<HINT>
 buffer = coder.nullcopy(zeros(1, 4096));
 ```
@@ -232,6 +266,7 @@ buffer = coder.nullcopy(zeros(1, 4096));
 **Bound computed dimensions by input size:**
 
 ```matlab
+%#codegen
 numHops = floor((rows - windowLength) / hopLength) + 1;
 assert(numHops <= rows); %<HINT>
 assert(numSegments <= inputLength);                  %<HINT>

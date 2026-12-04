@@ -1,7 +1,7 @@
 schema-version: 1
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 scope: cross-product
-version: "1.0"
+version: "1.1"
 human-description: Formulate, solve, and validate MATLAB optimization problems using problem-based and solver-based approaches.
 matlab-release: ">=R2024a"
 required-tools:

@@ -1,0 +1,8 @@
+# Copyright 2026 The MathWorks, Inc.
+schema-version: 1
+version: "0.1"
+human-description: Read the MATLAB desktop's Editor documents, unsaved edits, selection, panels, and layout.
+matlab-release: ">=R2025a"
+required-products:
+  - MATLAB
+toolkit: matlab-agentic-toolkit

@@ -46,8 +46,13 @@ each gets its own vertical transit column. Stack segments vertically.
 | 2 species, isolated (vertical stack) | `max(species_w + 60, 240) x 170`      |
 | 2 species, in chain (side by side)   | `sp1_w + sp2_w + 80 + 40` x `100`     |
 | 3+ species                           | `sum(species_w) + (n+1)*40` x `100`   |
+| 4+ species, two rows                | `max(row1_totalW, row2_totalW) + (max_n+1)*40` x `2*16 + rowGap + 2*vertMargin` |
 
-Add 30 px minimum padding on all sides.
+Two-row note: `row1_totalW` / `row2_totalW` = sum of species widths per
+row, `max_n` = max species count in either row, `rowGap` = 60 px typical.
+Minimum height for a two-row compartment is **160 px**.
+
+Add 30 px padding on all sides (recommended; the helper enforces 20).
 
 ### Step 5: Plan positions and verify non-overlap
 
@@ -166,6 +171,36 @@ and ACAT GI chain recipes.
 
 ---
 
+## Species Distribution Within Compartments
+
+Use equal-distribution to place N species of varying widths inside a
+compartment of width `cw`:
+
+```matlab
+gap = (cw - sum(widths)) / (N + 1);
+sx = cx + gap;
+sy = cy + round(ch/2) - 8;  % vertically centered
+for i = 1:N
+    simbio.diagram.setBlock(sp(i), 'Position', [round(sx) sy widths(i) 16]);
+    sx = sx + widths(i) + gap;
+end
+```
+
+This produces uniform left margin, inter-species gaps, and right margin
+in a single formula — no separate margin calculation needed.
+
+**For two-row layouts**, center the rows vertically:
+
+```matlab
+rowGap = 60;
+contentH = 16 + rowGap + 16;
+topMargin = round((ch - contentH) / 2);
+% Row 1 at cy + topMargin, Row 2 at cy + topMargin + 16 + rowGap
+% Apply equal-distribution to each row independently
+```
+
+---
+
 ## Reaction Node Positioning
 
 **Two-species (A -> B):** Place at midpoint between species centers.
@@ -182,18 +217,81 @@ the side away from inter-compartment connections.
 
 **Multi-species (3+):** Place at geometric centroid of all participants.
 
+**Large models (400+ blocks):** `repositionAllReactions` bails out above
+400 blocks. Fall back to centroid-based positioning for all reactions:
+
+```matlab
+for r = 1:numel(model.Reactions)
+    parts = [model.Reactions(r).Reactants; model.Reactions(r).Products];
+    centers = zeros(numel(parts), 2);
+    for k = 1:numel(parts)
+        p = simbio.diagram.getBlock(parts(k), 'Position');
+        if iscell(p), p = p{1}; end  % split (cloned) species return a cell
+        centers(k,:) = [p(1)+p(3)/2, p(2)+p(4)/2];
+    end
+    cx = round(mean(centers(:,1))) - 7;
+    cy = round(mean(centers(:,2))) - 7;
+    simbio.diagram.setBlock(model.Reactions(r), 'Position', [cx cy 15 15]);
+end
+```
+For split species, the clone attached to this reaction is
+`getBlock(sp, rxn, 'Position')`; the first clone is an approximation.
+
+---
+
+## Resolving Line-Through Violations
+
+Midpoint placement is a starting heuristic. When `checkDiagramLayout`
+reports line-through violations, do NOT chase individual reactions — fix
+root causes with these three heuristics, applied in order:
+
+### Heuristic 1: Expand congested compartments
+
+If many violations involve blocks inside a single compartment, the
+compartment is too small. Increase its dimensions so species and internal
+reactions have room to separate into rows/columns with clear lanes
+between them.
+
+### Heuristic 2: Move high-violation blocks
+
+Count which blocks appear most often in the `blockedBy` field. A single
+species or reaction node that blocks N lines is cheaper to move once
+than to reposition N reactions around it.
+
+- Pull hub species out of traffic lanes (e.g., move a species to the
+  far side of its compartment, or outside the visual boundary if the
+  compartment is resized to contain it)
+- Rearrange species within a compartment so incoming traffic from one
+  direction does not cross internal species that connect elsewhere
+
+### Heuristic 3: Adjust proximity bias
+
+A reaction node connecting species A and B can sit anywhere along the
+A–B line. Biasing it toward one endpoint shortens that segment and
+steepens the other, routing around obstacles. Use this for isolated
+violations that survive after heuristics 1 and 2.
+
+When biasing, verify the new position using **species centers** (not
+top-left corners) — `lineIntersectsRect` checks the line from reaction
+node center to species center, both computed as `[x + w/2, y + h/2]`.
+
+### Iteration pattern
+
+1. Run `checkDiagramLayout`, group violations by `blockedBy`
+2. Apply heuristic 2 to the top blocker(s), re-check
+3. If a compartment still has clustered violations, apply heuristic 1
+4. Use heuristic 3 for any remaining isolated violations
+5. Re-check after each change — fixing one violation can reveal or
+   eliminate others
+
 ---
 
 ## Rule and Parameter Block Placement
 
-Place rule blocks in an external grid to the right of compartments:
-
-| Property            | Value       |
-|---------------------|-------------|
-| Gap from comp edge  | 60 px       |
-| Column spacing      | 132 px      |
-| Row spacing         | 51 px       |
-| Block size          | `[20, 20]`  |
+Use `positionAncillaryBlocks(model)`. It places rule/parameter pairs in a
+column right of the model bounding box (compartments + reactions), near
+the compartments they reference. Defaults: `Margin` 60, `PairGap` 30,
+`StackGap` 40, `BlockSize` `[20 20]`.
 
 Rules tightly coupled to a species may be placed adjacent inside the
 compartment instead.

@@ -51,6 +51,8 @@ Key points:
 - Never delete the timer without stopping it first, and never leave it running after the
   app closes.
 
+----
+
 Copyright 2026 The MathWorks, Inc.
 
 ----

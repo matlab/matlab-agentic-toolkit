@@ -238,6 +238,10 @@ App Designer enforces a strict block ordering. **All user-added code (custom pro
        end
    end
    ```
+   Component callbacks are always declared `(app, event)`, even when the body does not
+   use `event`. Do NOT replace `event` with `~` to silence the Code Analyzer
+   "unused input" warning. App Designer flags a callback declared `(app, ~)` as
+   invalid code. Ignore that warning for callbacks.
 
 7. **Constructor** (required, always last methods block. DO NOT add additional code here):
    ```matlab

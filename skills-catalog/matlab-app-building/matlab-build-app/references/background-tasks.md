@@ -126,6 +126,8 @@ errors: "Background work is already running. Cancel it first." See per-format do
 details and should never be called directly. Always go through the
 `AppDesignerAgentInterface` API (`create`, `open`, `addBackgroundTask`, `finalize`).
 
+----
+
 Copyright 2026 The MathWorks, Inc.
 
 ----

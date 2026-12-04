@@ -1,0 +1,43 @@
+{
+  "tools": [
+    {
+      "name": "control_matlab_desktop",
+      "title": "Control MATLAB Desktop",
+      "description": "Change the user's MATLAB desktop: open, edit, save and close Editor documents, move the caret, and arrange panels, figures and the desktop layout. The user sees each change on screen: in the desktop or, without one, in windows of their own.\n\nHOW TO CALL - run one operation, {\"op\": name, \"args\": {...}}, against one target. To do several things, make one call for each.\nExample: target=\"editor:/home/me/fit.m\", operation={\"op\":\"goto_line\",\"args\":{\"line\":42}}\n\nTARGETS ARE LITERAL - nothing is inferred from focus. A document operation needs the document's own target: target=\"editor\" offers only open, new and layout operations. open and new return the new document's \"state.target\".\n\nDISCOVER THE OPERATIONS, DO NOT GUESS THEM: read_matlab_desktop on your target lists each one, with its \"args\" and whether it is destructive, and, with properties=[\"operationDetails\"], what each does.\n\nBEFORE A DESTRUCTIVE OPERATION. On the Editor the destructive ones are save, save_as, reload, close, export, set_document_text, append_lines, insert_text and smart_indent. set_document_text can lose unsaved edits, and so can close or reload with args.discardChanges set to true. You cannot undo any of these operations here. If a document's \"modified\" is true, its buffer holds edits not on disk: before an operation that would discard or overwrite them, ASK THE USER unless they asked for exactly that. close and reload refuse a modified buffer unless args.discardChanges is true, and set_document_text refuses a live script, whose rich text it would delete, unless args.discardRichText is true.\n\nREPLIES - a refusal, such as a bad argument or unsaved changes, has \"ran\": false and changed nothing. If \"ok\" is false and \"ran\" is true, the operation failed after it started and might have changed something: read the target before retrying. A failure has \"ok\": false, a \"code\" and a \"message\". Always check \"ok\", and any text after the JSON line is the MATLAB error trace; other output can come before the JSON.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "target",
+          "operation"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The target, copied verbatim from a read_matlab_desktop reply: a catalog entry's \"target\", such as \"workspace\" or \"editor\", or that target and one of its instance ids joined by a colon, such as \"editor:/home/me/fit.m\"."
+          },
+          "operation": {
+            "type": "string",
+            "description": "One JSON object on one line, as a string: {\"op\":\"goto_line\",\"args\":{\"line\":42}}. \"op\" is required, and arguments go inside \"args\". One per call: an array is rejected. Write a newline inside a string as \\n; a raw line break truncates the operation in transit. Names and arguments differ by target and by release: take them from read_matlab_desktop on your target."
+          }
+        }
+      }
+    }
+  ],
+  "signatures": {
+    "control_matlab_desktop": {
+      "function": "matk.internal.controlMATLABDesktop",
+      "input": {
+        "order": [
+          "target",
+          "operation"
+        ]
+      }
+    }
+  }
+}

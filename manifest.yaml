@@ -8,12 +8,20 @@ dependencies:
   - repo: https://github.com/matlab/matlab-mcp-server
     default-version: latest
 
+mcp-server-extensions:
+  - name: matk-matlab-core
+    server: matlab
+    path: tools-catalog/matlab-core/tools.json
+
+matlab-packages:
+  - name: matk-matlab-core
+    source: <repo>/releases/download/<version>/matk-matlab-core.mltbx
+
 skill-groups:
   - name: matlab-core
     display-name: "MATLAB Core"
-    description: "Create, debug, review, and manage MATLAB code and installations. Every toolkit user needs these"
+    description: "Manage installations, read documentation, and review and debug code using the MATLAB MCP Server"
     path: skills-catalog/matlab-core
-    required: true
 
   - name: matlab-app-building
     display-name: "MATLAB App Building"
@@ -47,7 +55,7 @@ skill-groups:
 
   - name: ai-and-statistics
     display-name: "AI and Statistics"
-    description: "Curve Fitting Toolbox, Deep Learning Toolbox, Embedded Coder, Fixed-Point Designer, MATLAB Coder, MATLAB Compiler SDK, MATLAB Report Generator, Optimization Toolbox, Parallel Computing Toolbox, Statistics and Machine Learning Toolbox, Deep Learning Toolbox Converter for ONNX Model Format, Deep Learning Toolbox Converter for PyTorch Models, and Deep Learning Toolbox Converter for TensorFlow Models"
+    description: "Curve Fitting Toolbox, Deep Learning Toolbox, Embedded Coder, Fixed-Point Designer, MATLAB Coder, Statistics and Machine Learning Toolbox, Deep Learning Toolbox Converter for ONNX Model Format, Deep Learning Toolbox Converter for PyTorch Models, and Deep Learning Toolbox Converter for TensorFlow Models"
     path: skills-catalog/ai-and-statistics
 
   - name: automotive
@@ -62,12 +70,12 @@ skill-groups:
 
   - name: code-generation
     display-name: "Code Generation"
-    description: "Embedded Coder, Fixed-Point Designer, GPU Coder, MATLAB Coder, MATLAB Test, Parallel Computing Toolbox, and MATLAB Coder Support Package for PyTorch and LiteRT Models"
+    description: "Embedded Coder, Fixed-Point Designer, GPU Coder, MATLAB Coder, MATLAB Test, and MATLAB Coder Support Package for PyTorch and LiteRT Models"
     path: skills-catalog/code-generation
 
   - name: computational-biology
     display-name: "Computational Biology"
-    description: "SimBiology and Statistics and Machine Learning Toolbox"
+    description: "Bioinformatics Toolbox and SimBiology"
     path: skills-catalog/computational-biology
 
   - name: computational-finance
@@ -102,7 +110,7 @@ skill-groups:
 
   - name: reporting-and-database-access
     display-name: "Reporting and Database Access"
-    description: "Database Toolbox, MATLAB Report Generator, Parallel Computing Toolbox, and Simulink Report Generator"
+    description: "Database Toolbox, MATLAB Report Generator, and Simulink Report Generator"
     path: skills-catalog/reporting-and-database-access
 
   - name: rf-and-mixed-signal

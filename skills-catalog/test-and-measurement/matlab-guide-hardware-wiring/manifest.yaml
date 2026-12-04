@@ -1,0 +1,15 @@
+schema-version: 1
+license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
+scope: cross-product
+version: "1.0"
+human-description: Guide hardware wiring and debug circuits for MATLAB-connected boards.
+matlab-release: ">=R2021a"
+toolkit: matlab-agentic-toolkit
+required-products:
+  - MATLAB Support Package for Arduino Hardware
+optional-products: []
+required-tools:
+  - evaluate_matlab_code
+required-skills: []
+
+# Copyright 2026 The MathWorks, Inc.

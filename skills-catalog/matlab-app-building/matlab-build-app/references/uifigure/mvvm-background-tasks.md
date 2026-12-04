@@ -34,7 +34,8 @@ omit its trailing `% Copyright` line.
 
    ```matlab
    TrainingTask = struct('Fcn', [], 'CompleteFcn', [], 'ProgressFcn', [], ...
-       'Future', [], 'Queue', [], 'Running', false, 'StopRequested', false);
+       'Future', [], 'Queue', [], 'Running', false, 'StopRequested', false, ...
+       'Generation', 0);
    ```
 
 3. **Drop the four template methods** into the View's private methods verbatim (omitting
@@ -86,6 +87,8 @@ omit its trailing `% Copyright` line.
 
 Completion/progress callbacks are ordinary View methods with the signatures in the
 hub's "Callback signatures". Update components directly or route through the ViewModel.
+
+----
 
 Copyright 2026 The MathWorks, Inc.
 

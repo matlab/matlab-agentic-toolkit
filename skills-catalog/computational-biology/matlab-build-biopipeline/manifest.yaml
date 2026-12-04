@@ -1,0 +1,22 @@
+schema-version: 1
+license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
+scope: cross-product
+version: "1.0"
+human-description: Build, run, and debug data processing pipelines and the Biopipeline Designer app.
+matlab-release: ">=R2024b"
+toolkit: matlab-agentic-toolkit
+required-products:
+  - Bioinformatics Toolbox
+optional-products:
+  - Parallel Computing Toolbox
+  - Statistics and Machine Learning Toolbox
+  - Bowtie 2 Support Package for Bioinformatics Toolbox
+  - BWA Support Package for Bioinformatics Toolbox
+  - BLAST+ Support Package for Bioinformatics Toolbox
+  - Cufflinks Support Package for the Bioinformatics Toolbox
+  - SRA Toolkit for Bioinformatics Toolbox
+required-tools:
+  - evaluate_matlab_code
+  - run_matlab_file
+required-skills: []
+# Copyright 2026 The MathWorks, Inc.

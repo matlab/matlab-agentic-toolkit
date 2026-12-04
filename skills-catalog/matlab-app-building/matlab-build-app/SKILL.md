@@ -3,7 +3,7 @@ name: matlab-build-app
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "2.3"
+  version: "2.4"
 description: >
   Build MATLAB apps from requirements to working code. Asks discovery questions
   (or skips them when the path is known), recommends UIFigure or UIHTML
@@ -15,13 +15,6 @@ description: >
   build a .mlapp app, build a plain-text App Designer app, or asks which approach
   to use. Also use when user describes spatial layout needs: dashboard, control
   panel, sidebar, tabs, wizard, stepper, canvas, workspace.
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Bash
-  - Grep
-  - Glob
 ---
 
 # MATLAB Build App

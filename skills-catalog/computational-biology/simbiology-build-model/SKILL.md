@@ -1,18 +1,17 @@
 ---
 name: simbiology-build-model
-description: "Build, modify, and diagram SimBiology models — API reference, helper functions, and layout patterns. Use when constructing or editing models programmatically or visually."
+description: "Build, modify, and diagram SimBiology models (requires SimBiology). Use when asked to create or edit a SimBiology model or .sbproj project (compartments, species, reactions, doses, rules, events, variants, one- or two-compartment PK models via PKModelDesign, PBPK submodels) or to lay out its diagram in Model Builder. Hierarchical submodels and equivalence sets need R2026b+."
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "2.0"
+  version: "2.1"
 ---
 
 # Build SimBiology Models
 
 API reference, helper functions, and patterns for building, modifying, and
-diagramming SimBiology models. Works in all MATLAB environments (desktop,
-headless, batch, remote). Diagram/layout features require the Model Builder
-app and are activated only when the user requests visual output.
+diagramming SimBiology models. Diagram/layout features require the Model
+Builder app and are activated only when the user requests visual output.
 
 ## When to Use
 
@@ -28,13 +27,17 @@ app and are activated only when the user requests visual output.
 
 ## Must-Follow Rules
 
-### 1. Add helper scripts to the MATLAB path first
+### 1. Use `project_path` for helper scripts
 
-Run at the start of every session:
-```matlab
-addpath(fullfile('<WORKSPACE_ROOT>', '.claude', 'skills', 'simbiology-build-model', 'scripts'));
-disp('Helper scripts added to path.')
+`SKILL_DIR` is the folder that contains this SKILL.md. Pass `project_path` when calling `evaluate_matlab_code` with helper functions:
 ```
+project_path: <SKILL_DIR>/scripts
+```
+That makes `scripts/` the current folder, so give data and model files by absolute path.
+
+Always use MATLAB file operations (`copyfile`, `dir`, `exist`) instead of
+Bash commands (`cp`, `ls`) for file manipulation — Bash path expansion and
+special characters trigger permission denials.
 
 ### 2. Only open the Builder when needed
 
@@ -52,7 +55,7 @@ Build models using `addcompartment`, `addspecies`, `addreaction`, etc.
 directly. This works in all environments: desktop, headless, batch, remote.
 
 ```matlab
-model = sbiomodel('MyModel'); disp(model.uuid)
+model = sbiomodel('MyModel');   % keep this variable and pass it to every later call
 comp = addcompartment(model, 'Central', 1);
 addspecies(comp, 'Drug', 100);
 addparameter(model, 'ke', 0.1);
@@ -98,62 +101,85 @@ Always reference species and reaction-scoped parameters by their **qualified nam
 **Qualification is always exactly one level deep** — the immediate parent
 compartment only. Multi-level paths like `Body.Central.Drug` are **invalid**
 in reaction strings. This is never ambiguous because compartment names must
-be globally unique across the entire model (SimBiology enforces this
-regardless of nesting depth). So `Central.Drug` is always sufficient.
+be unique within a model (SimBiology enforces this regardless of nesting
+depth). So `Central.Drug` is always sufficient.
 
 **Compartment naming rules:**
-- Names must be unique across the entire model — no two compartments can
-  share a name even at different nesting levels
+- Names must be unique within a model — no two compartments can share a
+  name even at different nesting levels (separate submodels may reuse names)
+- Compartments, parameters and submodels share one set of names in a model, so
+  a compartment can't have the same name as a submodel (R2026b+)
 - If you need hierarchical naming, use underscores: `Body_Central` (not
   nested compartments both named `Central`)
 - Species names must be unique within a compartment but can repeat across
   different compartments (disambiguated by `Compartment.Species`)
+
+**Hierarchical models (R2026b+):** Use `addmodel` (NOT `addcompartment`) to
+create hierarchy levels. Compartments within a flat model do not produce
+nested FullyQualifiedNames and cannot participate in equivalence sets.
+
+```matlab
+% CORRECT — creates a true submodel with nested FQN
+liver = addmodel(parentModel, "Liver");
+c = addcompartment(liver, "Blood");   % FQN: ParentModel.Liver.Blood
+
+% WRONG — just adds a compartment, no hierarchy
+c = addcompartment(parentModel, "Liver");  % FQN: ParentModel.Liver (flat)
+```
+
+Reactions within a submodel use one-level-deep `Compartment.Species` names
+(reactions are always local to a single model). To mark quantities in different
+submodels as equivalent, use `addequivalence`. Extend an existing equivalence set
+with `add(eqSet, species)` rather than creating a second set (a quantity can't
+belong to two sets).
+`sbiosimulate` returns a 4th output (`fullyQualifiedNames`) for hierarchical
+models — use it to index simulation results unambiguously. Doses, variants and
+`StatesToLog` need full names from the root, and a submodel's own variants and
+doses aren't applied when the parent runs.
+
+See `references/hierarchical-models-guidance.md` for the full API.
 
 ### 6. Use modern property names (`Value`, `Units`, `Constant`)
 
 SimBiology objects (species, compartments, parameters) share a unified
 property interface. Always use the modern names:
 
-| Modern | Deprecated (do NOT use) | Applies to |
+| Modern | Legacy alias (avoid) | Applies to |
 |--------|------------------------|------------|
 | `Value` | `InitialAmount`, `Capacity` | species, compartments, parameters |
 | `Units` | `InitialAmountUnits`, `CapacityUnits`, `ValueUnits` | species, compartments, parameters |
 | `Constant` | `ConstantAmount`, `ConstantCapacity`, `ConstantValue` | species, compartments, parameters |
 
 ```matlab
-sp.Value = 100;       % NOT sp.InitialAmount
-sp.Units = 'milligram';  % NOT sp.InitialAmountUnits
-sp.Constant = false;  % NOT sp.ConstantAmount
-
-comp.Value = 1;       % NOT comp.Capacity
-comp.Units = 'liter'; % NOT comp.CapacityUnits
-comp.Constant = true; % NOT comp.ConstantCapacity
-
-p.Value = 0.1;        % NOT redundant, but never use p.ValueUnits or p.ConstantValue
-p.Units = '1/hour';
-p.Constant = true;
+sp.Value = 100; sp.Units = 'milligram'; sp.Constant = false;  % same names for comp and p
 ```
-### 7. Close Builder and Analyzer before `sbioreset`
+### 7. Clean up only what you created
 
-`sbioreset` does NOT close these apps, leaving orphaned windows:
+`sbioreset` deletes every model in the session, including the user's. Don't
+call it unless the user asks. Delete the models you created, and close only the
+apps you opened (check `isAppOpen` before opening one):
 ```matlab
-try mb = SimBiology.web.desktophandler.getModelBuilder();
-    if ~isempty(mb) && isfield(mb,'webWindow') && isvalid(mb.webWindow), mb.webWindow.close(); end
-catch, end
-try ma = SimBiology.web.desktophandler.getModelAnalyzer();
-    if ~isempty(ma) && isfield(ma,'webWindow') && isvalid(ma.webWindow), ma.webWindow.close(); end
-catch, end
-pause(1); sbioreset;
+closeSimBiologyApps("builder");  % only if you opened it; no argument closes both apps
+delete(model);                   % each model you created
+numel(sbioroot().Models)         % models left; sbioroot needs () before indexing
 ```
+Close an app before deleting the model it shows. Deleting the model (or
+`sbioreset`) doesn't close the app, so it would stay open on a model that no
+longer exists.
 ### 8. Diagram rules (only when user requests a diagram)
 
 The following rules apply ONLY when the user asks for a diagram or layout.
 Skip all of these for pure model construction.
 
-**Model size limit (precondition):** Layout helpers bail out above
-**400 total blocks** (species + reactions). For large models, skip
-automated layout — use simple grid positioning instead (reactions at
-midpoints of connected species).
+**Model size limit (precondition):** Layout helpers (`repositionAllReactions`,
+`checkDiagramLayout`) bail out above **400 total blocks** (species +
+reactions). For large models, use centroid-based reaction positioning
+(place each reaction node at the centroid of its reactant and product
+species) instead of `repositionAllReactions`. For rearranging existing
+large-model layouts, follow the evacuation procedure in
+`references/evacuation-procedure-guidance.md`. See also Recipe H in
+`references/pbpk-layout-guidance.md` for tissue sub-compartment PBPK
+layouts (ADC / mAb models).
 
 **a. Use `addAndPositionCompartment` for diagram layout**
 
@@ -164,25 +190,34 @@ validates each compartment.
 ```matlab
 % speciesInfo: cell array of structs with .Name, .Value, .Position
 speciesInfo = {
-    struct('Name', 'Drug', 'Value', 100, 'Position', [40, 30, 50, 16]);
-    struct('Name', 'DrugBound', 'Value', 0, 'Position', [140, 30, 100, 16])
+    struct('Name', 'Drug', 'Value', 100, 'Position', [40, 62, 50, 16]);
+    struct('Name', 'DrugBound', 'Value', 0, 'Position', [140, 62, 100, 16])
 };
-[comp, sp] = addAndPositionCompartment(model, 'Central', 1, [20, 20, 280, 80], speciesInfo);
+% AutoExpand assumes vertically stacked species; turn it off for a single row
+[comp, sp] = addAndPositionCompartment(model, 'Central', 1, [20, 20, 280, 100], speciesInfo, AutoExpand=false);
 % sp is a SimBiology Species ARRAY — index with sp(1), sp(2), NOT sp{1}
 ```
 
 **b. Diagram build order**
 
-1. Open the Builder first — the diagram does not exist until the Builder
-   creates it. All `simbio.diagram.*` calls and `addAndPositionCompartment`
-   will fail without this step.
-2. Plan `[x y w h]` positions for ALL compartments up front (leave 80 px gaps minimum)
+1. Open the Builder first (`openLiveBuilder(model)`) — the diagram does not
+   exist until the Builder creates it, and `simbio.diagram.*` calls fail
+   without it (`addAndPositionCompartment` opens it if needed).
+2. Plan `[x y w h]` positions for ALL compartments up front (gaps per the
+   Inter-Compartment Spacing table in `references/layout-strategy-guidance.md`)
 3. Build ONE compartment at a time with `addAndPositionCompartment`
 4. Add ALL parameters (including rule LHS targets), reactions, rules, doses, events
 5. `repositionAllReactions(model)` then `checkDiagramLayout(model)` — fix until zero violations
-6. `positionAncillaryBlocks(model)` — positions rule/parameter blocks in a grid to the right
+6. `positionAncillaryBlocks(model)` — positions rule/parameter blocks in a column to the right
 
-**c. Leave 80 px gaps between connected compartments**
+**Existing model (compartments already exist):** `addAndPositionCompartment`
+errors on duplicate names. Open the Builder, then follow
+`references/evacuation-procedure-guidance.md` Phases 1–3: stage reactions and
+compartments far away first, then place each compartment and its species.
+Placing compartments directly errors ("Compartments cannot overlap") whenever
+a target spot overlaps a block that hasn't moved yet.
+
+**c. Leave at least 80 px between connected compartments**
 
 Inter-compartment reaction nodes (15×15) are placed in these gaps by
 `repositionAllReactions`. Without adequate gaps, reaction lines cross
@@ -195,39 +230,31 @@ After placing all blocks:
 ```matlab
 repositionAllReactions(model);
 results = checkDiagramLayout(model);
-if results.nTotal > 0
-    for i = 1:numel(model.Reactions)
-        pos = computeSafeReactionPosition(model, model.Reactions(i));
-        simbio.diagram.setBlock(model.Reactions(i), 'Position', pos);
-    end
-    results = checkDiagramLayout(model);
-end
+```
+
+If `results.nTotal > 0`, do NOT blindly loop `computeSafeReactionPosition`
+over all reactions — it is a per-reaction local optimizer that can make
+things worse by creating new crossings while fixing others. Instead,
+follow the heuristic-based approach in the **Resolving Line-Through
+Violations** section of `references/layout-strategy-guidance.md`:
+analyze violations by `blockedBy`, move high-violation blocks, expand
+congested compartments, then adjust proximity bias for isolated cases.
+
+After all violations are resolved:
+```matlab
 positionAncillaryBlocks(model);  % must run LAST, after all objects exist
 ```
+
 
 **e. Always use the safe-open pattern for the Builder**
 
 Never call `simBiologyModelBuilder(model)` without first checking
-`isAppOpen('builder')`. If open, close it, wait 2s, then reopen.
+`isAppOpen('builder')`. If it is open with a different model, close it,
+wait 2s, then reopen.
+Use the `openLiveBuilder` helper or implement the pattern inline:
 
 ```matlab
-if isAppOpen('builder')
-    try
-        mb = SimBiology.web.desktophandler.getModelBuilder();
-        if ~isempty(mb) && isfield(mb, 'webWindow') && isvalid(mb.webWindow)
-            mb.webWindow.close();
-        end
-    catch, end
-    pause(2);
-end
-% If Analyzer is open, it already has a model loaded — open Builder
-% without an argument so it picks up the Analyzer's active model.
-% Passing a model argument when Analyzer is open can cause conflicts.
-if isAppOpen('analyzer')
-    simBiologyModelBuilder();
-else
-    simBiologyModelBuilder(model);
-end
+openLiveBuilder(model);  % preferred — handles everything
 ```
 
 **f. Never close the Builder to make modifications**
@@ -237,70 +264,76 @@ updates the diagram in real time. Only close when the user explicitly asks.
 
 ## Helper Functions (`scripts/`)
 
-### Model construction (always available)
-
-| Function | Signature | Purpose |
-|----------|-----------|---------|
-| `getModelByUUID` | `model = getModelByUUID(uuid)` | Look up model by UUID |
-
 ### Diagram & Builder (only when user requests diagram/layout)
 
 | Function | Signature | Purpose |
 |----------|-----------|---------|
 | `addAndPositionCompartment` | `[comp,sp] = addAndPositionCompartment(model,name,cap,compPos,speciesInfo,Name=Value)` | Create compartment + species and position atomically. **`sp` is a Species array — index with `sp(1)`, NOT `sp{1}`.** Options: `FontWeight` (`"bold"`), `TextLocation` (`"center"`), `Padding` (20), `AutoExpand` (true), `AutoFixPositions` (true) |
-| `checkDiagramLayout` | `results = checkDiagramLayout(model)` | Containment + line-through-block + overlap checks |
-| `computeSafeReactionPosition` | `pos = computeSafeReactionPosition(model,rxn)` | Crossing-free reaction node position |
+| `checkDiagramLayout` | `results = checkDiagramLayout(model)` | Containment + line-through-block + near-duplicate + out-of-bounds + submodel-overlap checks |
+| `computeSafeReactionPosition` | `pos = computeSafeReactionPosition(model,rxn)` | Returns a crossing-avoiding reaction node position (you `setBlock` it); centroid only above 400 blocks |
 | `repositionAllReactions` | `nFixed = repositionAllReactions(model)` | Batch-reposition all reactions (up to 3 passes) |
-| `positionAncillaryBlocks` | `n = positionAncillaryBlocks(model)` | Grid-position rule/parameter blocks to the right of compartments |
+| `positionAncillaryBlocks` | `n = positionAncillaryBlocks(model)` | Position rule/parameter blocks in a column right of the model bounding box |
 | `openLiveBuilder` | `openLiveBuilder(model)` | Open Builder with safe-open pattern |
+| `closeSimBiologyApps` | `closed = closeSimBiologyApps(apps)` | Close the Builder and/or Analyzer if open (`"builder"`, `"analyzer"`; default both) |
 | `isAppOpen` | `tf = isAppOpen(appName)` | Check if Builder/Analyzer is open |
-| `loadViaBuilder` | `model = loadViaBuilder(filePath)` | Load .sbproj preserving diagram |
+| `loadViaBuilder` | `model = loadViaBuilder(filePath)` | Load .sbproj preserving diagram (opens the Builder). Errors if the Builder is already open, since closing it drops unsaved changes. Save first or ask the user, then pass `CloseOpenBuilder=true` |
 | `saveViaBuilder` | `saveViaBuilder(filePath)` | Save from Builder preserving diagram |
-| `lineIntersectsRect` | `hit = lineIntersectsRect(x1,y1,x2,y2,rect)` | Shared geometry helper (used internally by layout scripts) |
+| `lineIntersectsRect` | `hit = lineIntersectsRect(x1,y1,x2,y2,rect)` | Shared geometry helper; `rect` is corners `[x1 y1 x2 y2]`, not a Position |
 
 ### `checkDiagramLayout` output
-
 ```matlab
-results.nTotal        % total violations (must be 0 before presenting)
+results.nTotal        % total violations (must be 0 before presenting); -1 = skipped (>400 blocks)
 results.nContainment  % species outside parent compartment
 results.nLineThrough  % connection lines through unrelated blocks
-results.nOverlap      % blocks <10px apart
+results.nOverlap      % block CENTERS <10px apart (partial overlaps are not caught)
+results.nOutOfBounds  % blocks >100px outside the compartment bounding box, or negative
+results.nSubmodelOverlap  % submodel blocks overlapping any other block (R2026b+); lines through them count in nLineThrough
 ```
 
 ## API Quick Reference
 
 ### Model
-- `sbiomodel(name)` — create model; `model.uuid` — unique ID
-- `sbioloadproject('file.sbproj')` — returns a **struct** with the model name as field; extract dynamically:
+- `sbiomodel(name)` — create a model. Keep the returned object in a variable, pass it to later calls, and don't clear it. Names aren't unique, so to be able to find a model you created if the variable is lost, tag it with a unique reference when you create it:
+  ```matlab
+  ref = "agent-" + string(datetime("now", "Format", "yyyyMMddHHmmssSSS"));
+  model.Tags = [model.Tags; ref];        % R2026a: model.Tag = char(ref)
+  model = sbioselect(sbioroot, 'Type', 'sbiomodel', 'Where', 'Tags', 'contains', ref);  % R2026a: 'Tag', char(ref)
+  ```
+  A reloaded saved copy carries the same tag; give it a new one
+- `sbioloadproject('file.sbproj')` — returns a **struct** whose fields are the saved variable names (e.g. `mw_sbmod1`), not model names. A project can hold several models; pick by class:
   ```matlab
   proj = sbioloadproject('file.sbproj');
-  fn = fieldnames(proj);
-  model = proj.(fn{1});
+  vals = struct2cell(proj);
+  model = vals{find(cellfun(@(x) isa(x,'SimBiology.Model'), vals), 1)};
   ```
-- `copyobj(model)` — deep clone (does NOT copy diagram layout); `verify(model)` — check consistency
-- `sbioreset` — clear all models (close apps first!)
+- Loading `.mat` files (NOT `.sbproj`):
+  ```matlab
+  s = load('model.mat');
+  fn = fieldnames(s); model = s.(fn{1});
+  ```
+- `copyobj(model)` — deep clone (no diagram); `copyobj(model, parent)` — into hierarchy, add `"force"` to auto-rename on conflict, e.g. when duplicating a submodel in its own parent (R2026b+); `verify(model)` — check consistency
+- `delete(model)` — remove a model you created. `sbioreset` deletes every model in the session; use it only when the user asks
+- **Inspect a model:** `getequations(model)` prints the ODEs, reaction rates, rules, events, observables and parameter values, including reaction-scoped parameters. Display `model` for a summary of its components
 
 ### Compartments
 - `addcompartment(model, name, value)`
 - `comp.Value`, `comp.Constant`, `comp.Units`, `model.Compartments`
-- **Units consistency:** If any component has units, ALL components must have units (compartments, species, parameters). Missing units cause `'Dimensional analysis failed'` errors at simulation/fit time.
+- **Units consistency:** With unit conversion on (`cs.CompileOptions.UnitConversion = true`, where `cs = getconfigset(model)`), every compartment, species, parameter and active observable needs units (use `'dimensionless'` where needed). Off by default.
 
 ### Species
 - `addspecies(comp, name, value)`
 - `sp.Value`, `sp.Units`, `sp.BoundaryCondition`, `sp.Constant`
-- `sp.Parent.Name` — parent compartment; `model.Species`
+- `sp.Parent` — parent compartment (`sp.Parent.Name` is its name); `model.Species`
 
 ### Parameters
 - `addparameter(model, name, value)` — model-scoped
 - `addparameter(kineticLaw, name, value)` — reaction-scoped
-- `p.Value`, `p.Units`, `p.Constant`, `model.Parameters`
+- `p.Value`, `p.Units`, `p.Constant`; `model.Parameters` (model-scoped), `kl.Parameters` (reaction-scoped, on the kinetic law)
 
-### Reactions
+### Expressions (reactions, rules, events)
 - `addreaction(model, 'A -> B')` — forward; `'A <-> B'` — reversible
 - `kl = addkineticlaw(rx, 'MassAction'); kl.ParameterVariableNames = {'k1'}` (or `{'kf','kr'}` for reversible)
 - Multi-compartment: `'Central.Drug -> Peripheral.Drug'`
-
-### Rules, Events, Doses
 - `addrule(model, 'x = expr', ruleType)` — `'initialAssignment'`, `'repeatedAssignment'`, `'rate'`
 - **Rule/reaction exclusivity:** A species that is the LHS of a rate rule or repeated assignment rule cannot also appear as a reactant or product in a reaction. Use one or the other to govern its dynamics.
 - **Rule LHS requirement:** The LHS must be an existing species, parameter,
@@ -318,25 +351,40 @@ results.nOverlap      % blocks <10px apart
   p.Constant = false;
   addevent(model, 'Tumor.Cancer < 1e6', {'kgrow = kgrow * 0.5'});
   ```
+
+### Observables
+- `addobservable(model, name, expression)` — use `./` and `.*` for element-wise ops
+- **StatesToLog caveat — MUST do when observables reference parameters:**
+  If the observable expression references a constant parameter or
+  compartment (e.g., `'0.693 ./ ke'`, `'Drug ./ Central'`), it must be added to `StatesToLog` before
+  simulating, or the simulation errors because the observable uses a
+  component that isn't logged. Fix:
+  ```matlab
+  cs = getconfigset(model, 'active');
+  cs.RuntimeOptions.StatesToLog = [cs.RuntimeOptions.StatesToLog; ...
+      sbioselect(model, 'Type', 'parameter', 'Name', 'ke')];
+  ```
+  Do NOT add observables themselves to `StatesToLog` — it only accepts
+  species, parameters, and compartments.
+- Other simulation settings (stop time, solver, sampling results): see `simbiology-simulate-model`
+- Values at given times: set `cs.SolverOptions.OutputTimes`. SimData repeats time points at dose events, so `interp1` on its `Time` errors
+
+### Modifiers (doses, variants)
 - `sbiodose(name, 'schedule')` / `sbiodose(name, 'repeat')`
 - Schedule: `.TargetName`, `.Amount`, `.Time`, `.Rate`
 - Repeat: `.TargetName`, `.Amount`, `.StartTime`, `.Interval`, `.RepeatCount`
-- `adddose(model, d)` / `removedose(model, d)`
-
-### Observables & Variants
-- `addobservable(model, name, expression)` — use `./` and `.*` for element-wise ops
-- **StatesToLog caveat:** If the observable references a constant parameter (e.g., `'Drug ./ Vd'`), add that *parameter* to `StatesToLog` — otherwise it logs as NaN. Observables themselves are auto-logged when their dependencies are present (do NOT add observables to StatesToLog — it only accepts species, parameters, and compartments).
+- `adddose(model, d)` / `removedose(model, d)` or `delete(d)`
+- `RepeatCount` counts doses after the first (`RepeatCount = 3` gives 4 doses)
 - `v = addvariant(model, name)` then `addcontent(v, {'type','name','prop',val})`
 - `v.Content`, `getvariant(model, name)`
 
-### Simulation Config
-- `cs = getconfigset(model, 'active')`
-- `cs.StopTime`, `cs.SolverType` (`'ode15s'`, `'ode45'`, `'sundials'`)
-- `cs.RuntimeOptions.StatesToLog` — `'all'` or handle array
-
-### Selection
+### Selection & Tags
 - `sbioselect(model, 'Type', type, 'Name', name)`
-- For reactions: use `'Reaction'` property (not `'Name'`)
+- For reactions: select by `'Name'`, or by `'Reaction'` using the exact stored string (`rx.Reaction`: qualified, e.g. `'Central.Drug -> null'`, whenever the model has more than one compartment)
+- `comp.Tags = ["PK"; "organ"]` — assign multiple tags (R2026b+, replaces deprecated `Tag`). R2026a has only `comp.Tag = 'PK'`
+- `sbioselect(model, "Where", "Tags", "contains", "PK")` — find by tag (R2026b+). R2026a: `sbioselect(model, 'Tag', 'PK')`
+- `findUnusedComponents(model)` — find components that nothing in the model uses
+- See `references/sbioselect-guidance.md` for `'Where'` matching, selecting within compartments, and what a search returns
 
 ## Core Patterns
 
@@ -344,7 +392,6 @@ results.nOverlap      % blocks <10px apart
 
 ```matlab
 model = sbiomodel('MyModel');
-disp(model.uuid)
 comp = addcompartment(model, 'Central', 1);
 addspecies(comp, 'Drug', 100);
 addparameter(model, 'ke', 0.1);
@@ -353,8 +400,8 @@ addparameter(model, 'ke', 0.1);
 ### Reactions
 
 ```matlab
-% MassAction (always use qualified species names)
-rx = addreaction(model, 'Central.Drug -> null');
+% MassAction (always use qualified species names; name reactions you may look up later)
+rx = addreaction(model, 'Central.Drug -> null', 'Name', 'Elimination');
 kl = addkineticlaw(rx, 'MassAction');
 kl.ParameterVariableNames = {'ke'};
 
@@ -372,9 +419,10 @@ rx = addreaction(model, 'Central.[Drug-bound] -> Central.[Drug-free]');
 ### Removing components
 
 ```matlab
+% Delete reactions first: a species still used by a reaction is NOT deleted (warning only)
+delete(sbioselect(model, 'Type', 'reaction', 'Name', 'Elimination'));
 delete(sbioselect(model, 'Type', 'species', 'Name', 'Drug'));
-delete(sbioselect(model, 'Type', 'reaction', 'Reaction', 'Drug -> null'));
-removedose(model, model.Doses(1));  % doses use removedose, not delete
+removedose(model, model.Doses(1));  % or delete(model.Doses(1))
 ```
 
 ### Doses
@@ -382,13 +430,13 @@ removedose(model, model.Doses(1));  % doses use removedose, not delete
 ```matlab
 % Bolus
 d = sbiodose('Dose', 'schedule');
-d.TargetName = 'Drug'; d.Amount = 100; d.Time = 0;
+d.TargetName = 'Central.Drug'; d.Amount = 100; d.Time = 0;
 adddose(model, d);
 
 % Repeat dose
 d = sbiodose('RepeatDose', 'repeat');
-d.TargetName = 'Drug'; d.Amount = 50;
-d.StartTime = 0; d.Interval = 8; d.RepeatCount = 3;
+d.TargetName = 'Central.Drug'; d.Amount = 50;
+d.StartTime = 0; d.Interval = 8; d.RepeatCount = 3;  % 4 doses total
 adddose(model, d);
 ```
 
@@ -404,90 +452,32 @@ ev = addevent(model, 'time >= 10', {'ke = ke * 2'}); ev.Name = 'EnzymeInduction'
 ev = addevent(model, 'time >= 10', {'Drug = 50'}); ev.Name = 'RescueDose';
 
 v = addvariant(model, 'HighDose'); addcontent(v, {'parameter','ke','Value',0.5});
-obs = addobservable(model, 'DrugConc', 'Drug ./ Central');
+obs = addobservable(model, 'DrugConc', 'Drug ./ Central');  % log Central in StatesToLog (see caveat)
 ```
 
 ## Saving Models
 
-- **Standard:** `save('mymodel.mat', 'model')` / `loaded = load('mymodel.mat'); model = loaded.model;`
-  Do NOT use `sbiosaveproject` (deprecated, requires base workspace hacks).
-- **With diagram (`.sbproj`):** `saveViaBuilder('name.sbproj')` / `loadViaBuilder(path)` (requires Builder open)
-- **Switching models:** ask user to save first → close Builder → `pause(2)` → `simBiologyModelBuilder(newModel)`
-- See `references/app-lifecycle-guidance.md` for full switching/coordination patterns.
+- **Standard:** `save('mymodel.mat', 'model')` / `loaded = load('mymodel.mat'); model = loaded.model;` (simpler than `sbiosaveproject`). Loading a saved copy while the original is still in memory gives a second model with the same name. Use the object `load` returns; looking models up by name is then ambiguous.
+- **With diagram (`.sbproj`):** `saveViaBuilder('name.sbproj')` (Builder open) / `loadViaBuilder(path)`
+- **Headless `.sbproj`:** `sbiosaveproject(file, "varName")`. It takes workspace variable names and drops the diagram.
+- **Switching models:** save → close Builder → `pause(2)` → `simBiologyModelBuilder(newModel)` (with the Analyzer open, call it with no argument). See `references/app-lifecycle-guidance.md`.
 
 ## Diagram Basics (only when user requests diagram/layout)
 
-### Coordinate system
-
 `Position` = `[x y width height]` where `(x, y)` is **top-left corner**.
-
-### Standard block sizes
-
-| Block Type | Default Size | Notes |
-|------------|--------------|-------|
-| Species | `[50, 16]` | Scale width: <=5 chars → 50, 6-12 → 100, 13+ → 130 |
-| Reaction | `[15, 15]` | |
-| Rule | `[20, 20]` | |
-
-### Compartment sizing from content
-
-| Species Count | Size | Notes |
-|---------------|------|-------|
-| 1 | `160 x 100` | Single species, centered |
-| 2 (isolated) | `240 x 170` | Vertically stacked |
-| 2 (in chain) | `400 x 100` | Side by side |
-| 3-5 | `160+n*50 x 100+n*35` | Scale to content |
-| 6+ | `240+n*50 x 220+n*35` | Row layout, multiple rows if needed |
-
-Internal padding: 30 px minimum on all sides.
-
-### Row-based species placement (3+ species)
-
-Distribute species evenly in a horizontal row at `y + height/2 - 8`, with
-40 px margin from compartment edges. Scale species width by name length:
-`<=5 chars → 50`, `6-12 → 100`, `13+ → 130`.
-
-### Species ordering by connection direction
-
-When a compartment has 2+ species that connect to *different* external
-compartments, order them so each species faces its connections. This
-prevents connection lines from crossing through sibling species.
-
-- **Horizontal neighbors:** place the species connecting LEFT on the left
-  edge, species connecting RIGHT on the right edge.
-- **Vertical stacking:** place the species connecting UP/LEFT on top, the
-  species connecting DOWN/RIGHT on bottom.
-- **Example:** Blood has Neutrophil (connects left to Transit3) and
-  Lymphocyte (connects upper-left to Spleen). Put Lymphocyte on top and
-  Neutrophil on bottom so lines don't cross.
-
-### Layout rules
-
-**Hard requirements:**
-1. No block overlap (except species inside compartments)
-2. Labels visible — not overlapping other blocks
-3. Horizontal/vertical alignment for same-tier compartments
-4. Inter-compartment reactions outside both compartments (in the gap)
-5. No connection lines through unrelated blocks
-6. 50 px minimum reaction-to-species distance
-
-**Preferred placement:**
-7. Elimination/degradation reactions inside their parent compartment (communicates the process occurs locally, not across a boundary)
-
-### Flow direction by model type
-
-| Model Type | Flow Direction |
-|------------|----------------|
-| PKPD | PD upper-left, PK lower-right |
-| Metabolic | Top-to-bottom |
-| PBPK | Circulation-based columns |
-| Simple PK | Left-to-right or diagonal |
+Recommended sizes: Species at least `[50, 16]` (default is `[32, 16]`; scale by name length), Reaction `[15, 15]`, Rule `[20, 20]`.
+Internal compartment padding: 30 px recommended (`addAndPositionCompartment` auto-fixes below its `Padding`, default 20). See `references/layout-strategy-guidance.md`
+for sizing tables, species placement, ordering rules, and flow direction by model type.
 
 ## References
+
 Load on demand for detailed guidance:
+
+- `references/hierarchical-models-guidance.md` — submodels, equivalence sets, FQN naming, PBPK composition (R2026b+)
 - `references/layout-strategy-guidance.md` — strategy selection, pre-build checklist, 7 recipes
 - `references/pbpk-layout-guidance.md` — PBPK circulation and ACAT chain layouts
-- `references/evacuation-procedure-guidance.md` — 5-phase rearrangement for existing models
+- `references/evacuation-procedure-guidance.md` — 4-phase rearrangement for existing models
+- `references/sbioselect-guidance.md` — `sbioselect` matching rules and pitfalls
 - `references/api-cheatsheet-guidance.md` — full simbio.diagram API (getBlock, setBlock, lines, clones)
 - `references/app-lifecycle-guidance.md` — switching models, Analyzer coordination
 - `references/diagram-styling-guidance.md` — colors, fonts, cloning mechanics

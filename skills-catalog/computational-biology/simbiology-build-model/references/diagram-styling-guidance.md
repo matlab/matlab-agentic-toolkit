@@ -32,7 +32,7 @@ simbio.diagram.setBlock(comp.Species, 'FaceColor', [0.53 0.81 0.98]);
 
 - **`TextLocation = 'center'`** for all species (names inside blocks).
 - **`FontWeight = 'bold'`** on all species and compartment blocks.
-- **Size species blocks** to fit names (see width table in SKILL.md).
+- **Size species blocks** to fit names (see width table in `layout-strategy-guidance.md` Step 1).
 
 ```matlab
 simbio.diagram.setBlock(species, 'TextLocation', 'center', 'FontWeight', 'bold');

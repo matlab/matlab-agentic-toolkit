@@ -6,17 +6,19 @@ description: >
   MATLAB code: language constraints, coder.* directives, and optimization patterns.
   Triggers on: codegen, MEX, deploy MATLAB as C/C++, GPU Coder, coder.screener,
   coder.config, coder.gpuConfig, coder.typeof, coder.runTest, matlabtest.coder.TestCase,
-  SIL, embedded config, no dynamic memory, EnableMexProfiling, coder.timeit,
-  coder.perfCompare, %#codegen, writing codegen-ready MATLAB, code generation readiness,
+  equivalence test, MATLABCoderTester, multiple entry points, MEXReplacementTestSuite,
+  reuse existing tests against MEX/SIL, SIL, embedded config, no dynamic memory,
+  EnableMexProfiling, coder.timeit, coder.perfCompare, %#codegen,
+  code generation readiness,
   coder.varsize, coder.unroll, coder.noImplicitExpansionInFunction, coder.ceval,
   coder.inline, coder.extrinsic, coder.const, coder.classSignature, class codegen
   limitations, temporal types codegen, DMA-off, stack-only,
   host-target InstructionSetExtensions, SIMDAcceleration, OptimizeReductions,
-  host SIMD tuning, host OpenMP, codegen performance.
+  codegen performance, code generation report, report.mldatx.
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Generate Code with MATLAB Coder
@@ -29,9 +31,12 @@ Umbrella skill for the MATLAB Coder workflow: generate code, verify it, refine t
 - Writing new MATLAB code that must be compatible with code generation
 - Reviewing existing MATLAB code for codegen readiness or fixing codegen errors
 - Configuring codegen settings for specific targets (embedded, speed, readability, safety)
-- Verifying generated code matches MATLAB output (coder.runTest, matlabtest.coder.TestCase)
+- Verifying generated code matches MATLAB output (equivalence tests: matlabtest.coder.TestCase, coder.runTest)
+- Testing several entry-point functions of one generated MEX/LIB/DLL (MATLABCoderTester)
+- Running existing unit tests against generated MEX/SIL code (MEXReplacementTestSuite)
 - Profiling and accelerating generated MEX functions
 - Using coder.* directives (coder.varsize, coder.const, coder.extrinsic, coder.ceval, etc.)
+- Reading a code generation report: errors, generated code, inferred types, traceability, code insights
 
 ## When NOT to Use
 
@@ -46,12 +51,16 @@ Umbrella skill for the MATLAB Coder workflow: generate code, verify it, refine t
 - **Generating code from an AI model** (PyTorch `.pt2` / LiteRT `.tflite` via `loadPyTorchExportedProgram` / `loadLiteRTModel`) → use **matlab-deploy-ai-model**. Return here for the underlying `coder.*` directives, config tuning, and screener/verification.
 - **Deploying to physical embedded hardware** (on-target PIL, ERT hardware configs, board selection — STM32 / Raspberry Pi / ARM Cortex) → use **matlab-deploy-embedded-code**. This skill covers host-side codegen, SIL, and config tuning up to hardware targeting.
 - **Speeding up interpreted MATLAB by rewriting the M-code** (vectorization, preallocation, caching) → use **matlab-optimize-performance**. This skill's acceleration path assumes you want to compile to MEX/C, not restructure the algorithm.
-- **General MATLAB test authoring** (parameterized tests, fixtures, mocking, App Designer) → use **matlab-write-tests**; for running suites, collecting coverage, and CI/CD → use **matlab-run-tests**. This skill covers only codegen-equivalence tests (`coder.runTest`, `matlabtest.coder.TestCase`).
+- **General MATLAB test authoring** (parameterized tests, fixtures, mocking, App Designer) → use **matlab-write-tests**; for running suites, collecting coverage, and CI/CD → use **matlab-run-tests**. Equivalence tests of generated code stay in this skill (`matlabtest.coder.TestCase`, `MATLABCoderTester`, `MEXReplacementTestSuite`, `coder.runTest`), including reusing existing tests against MEX/SIL.
 - **Modernizing deprecated APIs for currency/maintainability** when code generation is not the goal → use **matlab-modernize-code**. This skill rewrites source only to satisfy codegen constraints, with explicit authorization.
+- **Speeding up GPU Coder / CUDA code** (GPU MEX profiling, `gpuPerformanceAnalyzer`) → use **matlab-optimize-gpu-codegen**. This skill's acceleration path targets CPU MEX.
+- **Reviewing fixed-point (`fi`) code** → use **matlab-review-fi-object-code**. Return here to generate and verify code.
+- **Runtime errors in interpreted MATLAB** → use **matlab-debug-code**. Return here when the problem is in code generation.
+- **General code quality review** (style, naming, code smells) → use **matlab-review-code**. Codegen-readiness review stays here.
 
 ## Routing — load the matching reference file on demand
 
-Pick the workflow that matches the user's intent and read the corresponding `references/*.md`. Each reference file is a deep, self-contained guide; load only what you need rather than carrying all four in context.
+Pick the workflow that matches the user's intent and read the corresponding `references/*.md`. Each reference file is a deep, self-contained guide; load only what you need rather than carrying all of them in context.
 
 | User intent | Load |
 |---|---|
@@ -59,10 +68,11 @@ Pick the workflow that matches the user's intent and read the corresponding `ref
 | Understanding a specific `coder.*` directive (coder.varsize, coder.const, coder.inline, coder.unroll, coder.extrinsic, etc.) | `references/write-coder-directives.md` |
 | Using MATLAB classes in codegen; class limitations; `coder.classSignature`; handle vs value class restrictions | `references/write-class-limitations.md` |
 | Generate C/C++/CUDA code (MEX, lib, dll, exe), specify input types, fix `coder.screener` issues | `references/generate-code.md` |
-| Verify generated code matches MATLAB; write `coder.runTest` / `matlabtest.coder.TestCase` tests; SIL setup | `references/verify-code.md` |
+| Verify generated code matches MATLAB; equivalence tests (`matlabtest.coder.TestCase`, `coder.runTest`); several entry points in one library (`MATLABCoderTester`); run existing tests against MEX/SIL (`MEXReplacementTestSuite`); SIL setup | `references/verify-code.md` |
 | Tune a working config for a deployment goal (embedded / speed / readability / size / safety); SIMD values (SIMDAcceleration, InstructionSetExtensions), OpenMP, OptimizeReductions | `references/refine-config.md` |
 | Profile generated MEX, measure `coder.timeit` / `coder.perfCompare`, find hotspots | `references/accelerate-mex.md` |
 | Look up a config property's name, availability, or non-obvious behavior | `references/config-properties.md` |
+| Read a code generation report (R2026a+): why code generation failed, the generated code, inferred types and sizes, traceability, code insights, the build configuration | `references/read-codegen-report.md` |
 
 **Disambiguation — "write" vs. "generate" vs. "generate for a class":**
 - "Write codegen-ready code" = authoring/reviewing the MATLAB source so it *can* be compiled (`write-codegen-ready.md`)
@@ -92,14 +102,11 @@ Load `references/generate-code.md` → Step 0 and `references/write-class-limita
 
 Only fall back to a wrapper function if the user's MATLAB version lacks `coder.ClassSignature` (pre-R2026a) or the class structure is incompatible (e.g., handle objects in entry-point I/O).
 
-### Ask for input types before writing codegen-ready functions
+### Determine input types before writing codegen-ready functions
 
-Before writing any new codegen-ready function, ask the user:
-- Data type of each input (double, single, int32, uint8, logical, struct, etc.)
-- Size/shape (scalar, fixed-size vector/matrix, variable-size with bounds?)
-- Real or complex?
+Before writing any new codegen-ready function, determine each input's data type, complexity (real or complex), and size from context: code that calls the function (run `coder.getArgTypes` or read the calls), the `arguments` block, and the user's description. Ask the user only for what the context does not determine.
 
-Do NOT ask about variable-size upper bounds unless the user has explicitly requested DMA-off (no dynamic memory) code generation. See `references/write-codegen-ready.md` for full authoring guidance.
+For each size, choose fixed size, bounded variable size, or unbounded variable size, and tell the user which and why. Record the types in an `arguments` block in the function. See `references/write-codegen-ready.md` for full authoring guidance.
 
 ### One variable, one type, one size category
 
@@ -117,23 +124,29 @@ Bare `coder.screener('func')` opens the GUI with no command-line output. **Alway
 
 This rule applies to every reference to `coder.screener` you write — including summaries, status updates, and commentary, not just the actual call you execute. Don't write `coder.screener('myFunction')` as a bare phrase even when describing what you did; mirror the assignment-syntax form (or just refer to "the screener" prose-style). A bare call in a summary suggests the user should reproduce it that way.
 
+### Get build information from the code generation report
+
+In R2026a and later, read errors, inferred types, generated code, traceability, and insights from the build's report with `coder.agenttools.loadCodeGenerationReport`. When `codegen` fails, read the failed build's report before you change code or run `codegen` again: the command line shows only the first error, and the report has all of them. A successful build writes a report only if you set `cfg.GenerateReport = true` (or pass `-report`), so set it before the build when you will need this information. Before R2026a, pass `-reportinfo info` to `codegen` instead. See `references/read-codegen-report.md`.
+
 ### Verify with MEX before generating lib / dll / exe
 
 Generate MEX first and compare its output to the interpreted MATLAB. Once MEX matches, generate the standalone target. Comparing two interpreted MATLAB runs proves nothing — and aggressive optimizations on lib/dll can mask bugs that surface only in the deployed code path.
+
+Give the MEX config the same constraints as the library config, so the MEX runs the code the library will contain: for example `EnableDynamicMemoryAllocation`, `EnableRuntimeRecursion`, `StackUsageMax`, and SIMD (`SIMDAcceleration` on MEX for `InstructionSetExtensions` on lib). The exception is runtime checks: keep `IntegrityChecks` and `ResponsivenessChecks` on so the verification run catches bounds errors.
 
 ### Never modify the user's source without authorization
 
 The user's MATLAB source is theirs. Even when `coder.screener` flags an unsupported call or construct, do not silently rewrite the source — present a short summary of the proposed change (which lines, what's removed/replaced, why) and wait for the user to confirm before applying. This applies whether the change is a one-line guard around a `try`/`catch`, a swap of `containers.Map` for a struct, removal of an `eval`, or a tightened `arguments` block. The same rule applies when a codegen error suggests a source-level fix.
 
-Trivial mechanical changes still need the same confirmation step. The one exception is a copy of the source into a private working directory for codegen experiments; that copy may be edited freely as long as the original file is untouched.
+Trivial mechanical changes still need the same confirmation step. When the user's request already asks you to fix or change their code (for example "fix whatever stops it from generating code"), that request is the authorization: apply the fix to the original file and report what changed. The other exception is a copy of the source into a private working directory for codegen experiments; that copy may be edited freely as long as the original file is untouched.
 
 ### Booleans are `logical`, not char
 
 Every `Enable*` and similar config property takes `true` / `false`. Never `'On'` / `'Off'`. Use `class(cfg.PropName)` if unsure.
 
-### Don't add report flags unless the user asks
+### Don't open code generation UIs unless the user asks
 
-Do not pass `-report`, `-launchreport`, or set `GenerateReport = true` unless the user explicitly requests a code-generation report.
+Do not open the screener, the report, or the Coder apps unless the user asks. Where available, use the command-line APIs to get the information these apps show: the report agent interface for the report (`references/read-codegen-report.md`) and the screener output (`res = coder.screener(...)`).
 
 ### Use function-call syntax for variable paths
 
@@ -170,7 +183,7 @@ Treat the live introspection — not memory of past releases — as ground truth
 | `coder.const(expr)` | Evaluate expr at compile time | Expression can be arithmetic, a function call, or a combination | R2013b |
 | `coder.extrinsic('fn')` | Exclude function from compilation | No-op in lib/dll/exe unless paired with `coder.const` | R2011a |
 | `coder.inline('always'\|'never')` | Control function inlining | Use `'always'` for small hot helpers | R2011a |
-| `coder.unroll(range)` | Unroll loop at compile time | Required for heterogeneous cell / varargin iteration | R2011a |
+| `coder.unroll()` / `coder.unroll(flag)` | Unroll the next `for` loop at compile time | Must be on its own line before the `for`; heterogeneous cell / `varargin` loops unroll automatically — use it to force unrolling | R2017a |
 | `coder.noImplicitExpansionInFunction` | Disable broadcasting overhead | Only when operands always match in size | R2021b |
 | `coder.target('MATLAB')` | Branch between MATLAB and codegen paths | Inactive branch is eliminated from generated code | R2011a |
 | `coder.nullcopy(zeros(m,n))` | Allocate without zeroing | Only safe if every element is written before read | R2011a |
@@ -185,19 +198,24 @@ For full directive documentation, load `references/write-coder-directives.md`.
 | `coder.screener('func')` without capturing return value | `res = coder.screener('func')` then inspect `res.UnsupportedCalls` and `res.Messages` |
 | Jumping straight to lib / dll without MEX verification | Generate MEX first, compare outputs to MATLAB, then generate the final target |
 | `EnableRecursion` (does not exist) | `EnableRuntimeRecursion` |
+| `cfg.GenerateCodeOnly = true` (does not exist) | `cfg.GenCodeOnly = true` to skip compiling. `'GenerateCodeOnly'` is a value of `GenerateExampleMain`, not a property |
 | `DynamicMemoryAllocation = 'Off'` | `EnableDynamicMemoryAllocation = false` (logical, not char) |
 | `MemcpyThreshold = 0` to disable memcpy | `EnableMemcpy = false` |
-| Comparing two interpreted MATLAB runs to "verify" generated code | Use `coder.runTest` (MEX replacement) or `matlabtest.coder.TestCase`; or SIL with Embedded Coder |
+| Comparing two interpreted MATLAB runs to "verify" generated code | Reuse existing tests with `MEXReplacementTestSuite` (MATLAB Test) or `coder.runTest`; write new ones with `matlabtest.coder.TestCase`; SIL with Embedded Coder |
+| `build()` with several function names, or extra entry points in `CodeGenerationArguments` | One library, several entry points → `MATLABCoderTester` + `addEntryPointFunction`, `EntryPoint=` on each `execute` |
+| Running a `MEXReplacementTestSuite` with the MEX only in the current folder, or sources added only by the tests' `PathFixture` | `addpath` both the MEX folder and the source folder before `run(suite)` |
+| Typing vector inputs as `[Inf Inf]` when callers pass rows | Use `[1 Inf]`. Code generation succeeds with `[Inf Inf]`, but functions that pick their dimension automatically then error at run time on a row input |
 | `coder.timeit(@myFunction, ...)` (function handle) | `coder.timeit('myFunction', numOutputs, {args})` — string name |
 | Profiling the interpreted MATLAB function instead of the MEX | Profile `myFunction_mex`; interpreted MATLAB has different performance characteristics |
 | Test script run under `coder.runTest` without `assert` statements | Always include assertions — `coder.runTest` produces no output on success otherwise |
 | Building MEX in every test method with identical input types | Build once in `TestClassSetup`; rebuild per test only when input type specs differ |
 | Calling the MATLAB function manually in `matlabtest.coder.TestCase` tests | `verifyExecutionMatchesMATLAB` calls MATLAB internally — just `execute` then verify |
 | Command-syntax `-d (outDir)` for output directory | Function-call syntax: `codegen('func', '-config', cfg, '-args', types, '-d', outDir)` |
-| Adding `-report`, `-launchreport`, or `GenerateReport = true` | Don't generate code reports unless explicitly requested |
-| `IntegrityChecks = false` (MEX) without first running with checks on | Run with checks enabled across all expected inputs first; only disable after confirming no bounds errors |
+| Running `codegen` again, or with `-reportinfo`, to see errors, types, or code insights from a build that already wrote a report | Read the existing report with `coder.agenttools.loadCodeGenerationReport` (R2026a+); a failed build always writes one |
+| `IntegrityChecks = false` (MEX) to explore edge cases, imitate standalone code, or without first running with checks on | Disabling the checks is a run-time optimization for well-qualified inputs only. Without them, a violation can corrupt data, crash MATLAB, or behave unpredictably. Run with checks on across those inputs first. Always test library behavior with a MEX with checks on; with Embedded Coder, additionally qualify with SIL and `cfg.RuntimeChecks = true` |
 | `EnableDynamicMemoryAllocation = false` and `EnableVariableSizing = false` together | Keep `EnableVariableSizing = true` so variable-size arrays stack-allocate at the upper bound |
-| Growing array in loop (`x = [x; row]`) | Preallocate full array before loop |
+| Growing array in loop (`x = [x; row]`) | Preallocate with `coder.nullcopy(zeros(...))` when every element is written before read; otherwise `zeros(...)` |
+| Preallocating with `zeros(...)` when every element will be overwritten | Use `coder.nullcopy(zeros(...))` to skip the unnecessary `memset` in generated code |
 | Using `try`/`catch` in codegen path | Return status codes; use `coder.target('MATLAB')` for MATLAB-only error handling |
 | Variable changes type between assignments | One variable = one type throughout scope |
 | Function returns different types/sizes on different paths | Ensure consistent output type and size on all paths |
@@ -210,6 +228,7 @@ For full directive documentation, load `references/write-coder-directives.md`.
 - Follow MathWorks Coding Guidelines for any MATLAB code suggested or written: `lowerCamelCase` functions, `arguments` blocks, max 6 inputs / 4 outputs, `end` terminators.
 - For floating-point comparisons between MEX and MATLAB, use tolerances (`AbsTol` / `RelTol`) rather than exact equality. Differences < 1e-10 relative are normal due to different math libraries.
 - For variable-size arrays, specify upper bounds via `coder.typeof(example, [maxDims], [variableFlags])`.
+- When tests, a test bench, or a script already call the entry point, derive the input types from those calls with `coder.getArgTypes` or by reading them. Choose fixed size, bounded variable size, or unbounded variable size, and tell the user which and why: a bounded size avoids dynamic memory allocation and runs faster; an unbounded size (`Inf`) accepts any length.
 - Use `coder.Constant` for entrypoint inputs whose value is known at compile time so codegen can resolve downstream array sizes statically.
 
 ----

@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "aerospace",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "description": "Aerospace Toolbox.",
       "author": {
         "name": "MathWorks"
@@ -23,8 +23,8 @@
     },
     {
       "name": "ai-and-statistics",
-      "version": "0.9.1",
-      "description": "Curve Fitting Toolbox, Deep Learning Toolbox, Embedded Coder, Fixed-Point Designer, MATLAB Coder, MATLAB Compiler SDK, MATLAB Report Generator, Optimization Toolbox, Parallel Computing Toolbox, Statistics and Machine Learning Toolbox, Deep Learning Toolbox Converter for ONNX Model Format, Deep Learning Toolbox Converter for PyTorch Models, and Deep Learning Toolbox Converter for TensorFlow Models.",
+      "version": "0.9.2",
+      "description": "Curve Fitting Toolbox, Deep Learning Toolbox, Embedded Coder, Fixed-Point Designer, MATLAB Coder, Statistics and Machine Learning Toolbox, Deep Learning Toolbox Converter for ONNX Model Format, Deep Learning Toolbox Converter for PyTorch Models, and Deep Learning Toolbox Converter for TensorFlow Models.",
       "author": {
         "name": "MathWorks"
       },
@@ -43,7 +43,7 @@
     },
     {
       "name": "automotive",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "description": "Automated Driving Toolbox, Computer Vision Toolbox, RoadRunner, RoadRunner Scenario, RoadRunner Scene Builder, Sensor Fusion and Tracking Toolbox, Vehicle Dynamics Blockset, Extended Tire Features for Vehicle Dynamics Blockset, Automated Driving Toolbox Interface for Eclipse SUMO Traffic Simulator, and Scenario Builder for Automated Driving Toolbox.",
       "author": {
         "name": "MathWorks"
@@ -85,8 +85,8 @@
     },
     {
       "name": "code-generation",
-      "version": "0.4.1",
-      "description": "Embedded Coder, Fixed-Point Designer, GPU Coder, MATLAB Coder, MATLAB Test, Parallel Computing Toolbox, and MATLAB Coder Support Package for PyTorch and LiteRT Models.",
+      "version": "0.4.2",
+      "description": "Embedded Coder, Fixed-Point Designer, GPU Coder, MATLAB Coder, MATLAB Test, and MATLAB Coder Support Package for PyTorch and LiteRT Models.",
       "author": {
         "name": "MathWorks"
       },
@@ -107,8 +107,8 @@
     },
     {
       "name": "computational-biology",
-      "version": "0.3.0",
-      "description": "SimBiology and Statistics and Machine Learning Toolbox.",
+      "version": "0.4.0",
+      "description": "Bioinformatics Toolbox and SimBiology.",
       "author": {
         "name": "MathWorks"
       },
@@ -181,7 +181,7 @@
     },
     {
       "name": "math-and-optimization",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "description": "Optimization Toolbox, Partial Differential Equation Toolbox, and Symbolic Math Toolbox.",
       "author": {
         "name": "MathWorks"
@@ -199,7 +199,7 @@
     },
     {
       "name": "matlab-app-building",
-      "version": "0.3.4",
+      "version": "0.3.5",
       "description": "Build MATLAB apps programmatically using UI components, layouts, callbacks, and web integration.",
       "author": {
         "name": "MathWorks"
@@ -217,8 +217,8 @@
     },
     {
       "name": "matlab-core",
-      "version": "0.7.2",
-      "description": "Create, debug, review, and manage MATLAB code and installations. Every toolkit user needs these.",
+      "version": "0.7.3",
+      "description": "Manage installations, read documentation, and review and debug code using the MATLAB MCP Server.",
       "author": {
         "name": "MathWorks"
       },
@@ -330,7 +330,7 @@
     },
     {
       "name": "radar",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "description": "Mapping Toolbox, Phased Array System Toolbox, Radar Toolbox, Sensor Fusion and Tracking Toolbox, Signal Processing Toolbox, and 3D Scenarios.",
       "author": {
         "name": "MathWorks"
@@ -348,7 +348,7 @@
     {
       "name": "reporting-and-database-access",
       "version": "0.5.0",
-      "description": "Database Toolbox, MATLAB Report Generator, Parallel Computing Toolbox, and Simulink Report Generator.",
+      "description": "Database Toolbox, MATLAB Report Generator, and Simulink Report Generator.",
       "author": {
         "name": "MathWorks"
       },
@@ -420,7 +420,7 @@
     },
     {
       "name": "test-and-measurement",
-      "version": "0.8.1",
+      "version": "0.9.0",
       "description": "Data Acquisition Toolbox, Image Acquisition Toolbox, Image Processing Toolbox, Industrial Communication Toolbox, Vehicle Network Toolbox, and MATLAB Support Package for Arduino Hardware.",
       "author": {
         "name": "MathWorks"
@@ -450,7 +450,7 @@
     },
     {
       "name": "wireless-communications",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "description": "5G Toolbox, Bluetooth Toolbox, Communications Toolbox, Satellite Communications Toolbox, Wireless Network Toolbox, Wireless Testbench, WLAN Toolbox, 6G Exploration Library for 5G Toolbox, and Wireless Testbench Support Package for NI USRP Radios.",
       "author": {
         "name": "MathWorks"

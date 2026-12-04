@@ -15,7 +15,7 @@ description: >
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Fit a Tire Model from Tire Measurement Data
@@ -44,10 +44,10 @@ to each fit type by channel content, and report which fit types were left at def
 - Cleaning generic (non-tire) signals, or building signal datastores and labels for ML: use
   `matlab-prepare-signal-data`. Smoothing, cropping, or downsampling a `tireData` object stays here.
 - Specifying or planning a plant or tire-subsystem architecture for closed-loop simulation: use
-  `specifying-plant-models` (Simulink Agentic Toolkit).
-- Adding, wiring, or restructuring blocks in a model: use `building-simulink-models` (Simulink
+  `generate-plant-model-specification` (Simulink Agentic Toolkit).
+- Adding, wiring, or restructuring blocks in a model: use `simulink-build-model` (Simulink
   Agentic Toolkit). This skill only writes fitted parameters into an existing tire block via `set`.
-- Simulating a model containing the tire block: use `simulating-simulink-models` (Simulink
+- Simulating a model containing the tire block: use `simulink-simulate-model` (Simulink
   Agentic Toolkit). Inspecting a fit you just ran is in scope.
 - Grabbing a reference or production tire to simulate against (`tireModel.builtin`); it is ruled
   out as a fitting seed.

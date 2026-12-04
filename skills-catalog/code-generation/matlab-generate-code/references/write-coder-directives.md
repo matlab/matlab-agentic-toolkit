@@ -11,12 +11,14 @@ Declares functions that should not be compiled. Behavior differs by target:
 ```matlab
 function y = myFunc(x) %#codegen
     coder.extrinsic('loadConfigFromFile');
-    config = coder.const(loadConfigFromFile('params.mat'));
+    config = coder.const(loadConfigFromFile('params.mat'));  % or coder.load('params.mat') for a MAT-file
     y = x * config.gain;
 end
 ```
 
 **Use only for:** (1) MEX-time debugging/visualization, (2) compile-time constants with `coder.const` in portable targets.
+
+Declare `coder.extrinsic` at the top level of the function, not inside an `if` or `coder.target` branch; codegen rejects it there with *Calls to coder.extrinsic may only appear at the top-level*.
 
 ## coder.target — Specialize for Code Generation
 
@@ -40,17 +42,36 @@ Common targets: `'MATLAB'`, `'MEX'`, `'Sfun'`, `'Rtw'` (standalone), `'Custom'`.
 Evaluate expressions at code generation time to eliminate runtime cost.
 
 ```matlab
+%#codegen
 lut = coder.const(computeLookupTable(params));
 
-coder.extrinsic('loadCalibration');
-cal = coder.const(loadCalibration('sensor.mat'));
+coder.extrinsic('jsondecode', 'fileread');
+cal = coder.const(jsondecode(fileread('sensor.json')));
 ```
 
 **Function handle form:** `coder.const(@func, arg1, ...)`
 
 ```matlab
+%#codegen
 fd = coder.const(@deblank, f);  % built-in OK
 ```
+
+## coder.load — Load MAT-File Data at Compile Time
+
+Read a MAT-file during code generation. The values become constants in the generated code for every target, MEX included, and no `coder.extrinsic` is needed.
+
+```matlab
+%#codegen
+S = coder.load('params.mat', 'p');   % load only variable p
+y = filter(S.p.b, 1, x);
+```
+
+`load` and `coder.load` both read MAT-files, at different times:
+
+- `load` is automatically extrinsic. In MEX it reads the file in MATLAB at run time, so tuned values take effect without rebuilding, and it needs no `coder.extrinsic` declaration. Standalone targets do not support `load`.
+- `coder.load` fixes the data at compile time, so it also works in standalone code.
+
+To tune values with the MEX and build the tuned values into standalone code, call `load` in a `coder.target('MEX')` branch and `coder.load` otherwise. To read data at run time in standalone code, write it to a `.coderdata` file with `coder.write` in MATLAB, and read it with `coder.read` in the generated code. `coder.read` cannot read MAT-files. If the data size can change after code generation, write the file with a variable-size `TypeHeader` that has upper bounds, for example `coder.write('b.coderdata', b, TypeHeader=coder.typeof(b, [1 64], [false true]))`. For formats `coder.load` cannot read, such as JSON, use `coder.extrinsic` with `coder.const`.
 
 ## coder.mustBeConst — Require Compile-Time Constant Inputs
 
@@ -83,6 +104,7 @@ Use for: string/char algorithm selectors, mode flags, enum selectors in `switch`
 Prevent the code generator from creating multiple specialized function variants (reduces binary bloat).
 
 ```matlab
+%#codegen
 result = processData(coder.ignoreConst(mode), coder.ignoreSize(data));
 ```
 
@@ -111,28 +133,54 @@ Use `'always'` on small utility methods (getters, converters, math helpers). Use
 Expands a loop into sequential statements at compile time — enables per-iteration type inference.
 
 ```matlab
-for i = coder.unroll(1:4)
-    out(i) = processChannel(i, data);
+%#codegen
+y = zeros(3, 1);
+coder.unroll();
+for i = 1:3
+    y(i) = rand();
 end
 ```
 
-**Must unroll:** Heterogeneous cell arrays, `varargin` indexing (each element may differ in type).
+```c
+y[0] = b_rand();
+y[1] = b_rand();
+y[2] = b_rand();
+```
 
-**Don't unroll:** Large iteration counts (1000 iterations = 1000x code), homogeneous data.
+**Use for:** Small, tight loops where removing loop overhead improves performance.
 
-**Conditional unrolling** (second arg is logical flag):
+**Automatic unrolling:** The code generator unrolls loops that index into heterogeneous cell arrays, `varargin`, or `varargout`, and loops with fewer than 5 iterations (default threshold). Use `coder.unroll` to force unrolling when the heuristics miss.
+
+*Unable to determine the value of the index for the repeating variable 'varargin' because of failed loop unrolling*, together with *Loop unrolling failed because the number of iterations is unknown*, means the loop bound is a run-time value, which `coder.unroll` cannot fix. Loop over the compile-time count and test the run-time bound inside:
 
 ```matlab
-for i = coder.unroll(1:n, ~allHomogeneous)
-    result{i} = transform(input{i});
+coder.unroll();
+for i = 1:numel(varargin)       % not 1:n, where n is a run-time input
+    if i <= n
+        out = out + double(sum(varargin{i}(:)));
+    end
 end
 ```
 
-**`varargin` pattern:**
+**Don't unroll:** Large loops — unrolling can significantly increase code generation time and generate inefficient code.
+
+**Conditional unrolling** (`flag` must be constant at code generation time):
+
+```matlab
+%#codegen
+y = zeros(n, 1);
+coder.unroll(n < 10);   % unrolls only when n < 10
+for i = 1:n
+    y(i) = rand();
+end
+```
+
+**Force unrolling over `varargin`:**
 
 ```matlab
 function out = processInputs(varargin) %#codegen
-    for i = coder.unroll(1:nargin)
+    coder.unroll();
+    for i = 1:nargin
         out{i} = sanitizeAndConvert(varargin{i});
     end
 end
@@ -158,6 +206,7 @@ end
 Always provide upper bounds when possible — enables static allocation.
 
 ```matlab
+%#codegen
 coder.varsize('y', [1 1000]);           % max 1x1000, static allocation
 coder.varsize('result', [100 3], [1 0]); % first dim variable (max 100), second fixed
 coder.varsize('tokens');                  % no bounds — requires DMA (less optimal)
@@ -167,14 +216,38 @@ Without bounds, the code generator must use dynamic memory allocation.
 
 ## coder.nullcopy — Uninitialized Array Allocation
 
-Allocate without zero-initialization when every element will be written before read. Eliminates `memset` cost.
+Allocate without zero-initialization when every element will be written before read. Eliminates `memset` cost in the generated C/C++ — use as the default for preallocations where the algorithm guarantees full coverage.
 
 ```matlab
+%#codegen
+% Simple loop — every element written
 y = coder.nullcopy(zeros(1, n));
 for i = uint32(1):uint32(n), y(i) = x(i) * 2 + 1; end
+
+% Replacing a growing array with preallocated buffer
+result = coder.nullcopy(zeros(numFrames * frameSize, 1));
+for k = 1:numFrames
+    idx = (k-1)*frameSize + (1:frameSize);
+    result(idx) = computeFrame(k);
+end
+
+% Complex arrays — pass the type hint inside
+X = coder.nullcopy(complex(zeros(fftSize, numChannels)));
+for ch = 1:numChannels
+    X(:, ch) = fft(signal(:, ch), fftSize);
+end
 ```
 
-**Caution:** Reading before writing produces undefined behavior. Only use when all elements are assigned before access.
+**Use `coder.nullcopy` when:**
+- A loop writes every element before any read (e.g., FFT buffers, per-bin/per-frame outputs)
+- A fixed-size output is populated element-by-element or slice-by-slice with full coverage
+- Replacing `x = [x; newData]` growth patterns with preallocated arrays
+
+**Do NOT use when:**
+- Array is an accumulator initialized to zero (`sum = 0; sum = sum + x`)
+- Writes are conditional — some elements may remain uninitialized on certain code paths
+- Buffer may be partially filled (e.g., early-exit loops, variable output length trimmed afterward)
+- Array elements are read before all are written (e.g., stencil/neighbor operations)
 
 ## coder.isRowMajor / coder.isColumnMajor — Layout-Aware Iteration
 

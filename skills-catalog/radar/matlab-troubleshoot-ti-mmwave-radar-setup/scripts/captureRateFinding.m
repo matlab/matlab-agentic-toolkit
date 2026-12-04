@@ -1,0 +1,59 @@
+function f = captureRateFinding(v, delayUs, subject)
+%captureRateFinding Finding for a raw-data rate verdict (captureRateVerdict).
+%   F = captureRateFinding(V, DELAYUS, SUBJECT) returns one finding in the
+%   shared report contract: CaptureRateOK (Informational),
+%   CaptureRateNearLimit (Likely) or CaptureRateTooHigh (Confirmed). SUBJECT
+%   starts the summary, for example "This file streams". Evidence is left
+%   empty for the caller. Used by diagnoseRadarCfgFile and
+%   diagnoseDCA1000Network so both reports say the same.
+
+%   Copyright 2026 The MathWorks, Inc.
+
+arguments
+    v (1,1) struct
+    delayUs (1,1) double
+    subject (1,1) string
+end
+
+switch v.Band
+    case "TooHigh"
+        if v.FitsDelayUs >= 5
+            delayText = sprintf(", or set the capture card's packet delay " + ...
+                "(UDPPacketDelay) to %d us or less", v.FitsDelayUs);
+        else
+            delayText = "; a shorter packet delay alone cannot make it fit";
+        end
+        confidence = "Confirmed";
+        classification = "CaptureRateTooHigh";
+        summary = sprintf("%s %.1f Mbps of raw data, more than the %.1f Mbps " + ...
+            "the capture card can send at a %g us packet delay. The card " + ...
+            "stores the excess and, after roughly %.0f minutes, its DDR_FULL " + ...
+            "and FPGA_ERR LEDs light and raw data is lost. A shorter run " + ...
+            "loses data with no LED and no error.", subject, v.NeededMbps, ...
+            v.CapacityMbps, delayUs, max(1, v.FillMinutes));
+        action = "Lower the raw data rate to at most 80% of what the card " + ...
+            "can send: a longer frame period, fewer chirp loops, or fewer ADC " + ...
+            "samples" + delayText + ". Start from a shipped raw-data file for " + ...
+            "the board.";
+    case "NearLimit"
+        confidence = "Likely";
+        classification = "CaptureRateNearLimit";
+        summary = sprintf("%s %.1f Mbps of raw data, %.0f%% of what the " + ...
+            "capture card can send at a %g us packet delay. Long captures " + ...
+            "can lose data.", subject, v.NeededMbps, 100*v.Used, delayUs);
+        action = "Keep the raw data rate at or below 80% of the card's rate: " + ...
+            "a longer frame period, fewer chirp loops or fewer ADC samples.";
+    otherwise
+        confidence = "Informational";
+        classification = "CaptureRateOK";
+        summary = sprintf("%s %.1f Mbps of raw data, %.0f%% of what the " + ...
+            "capture card can send at a %g us packet delay.", subject, ...
+            v.NeededMbps, 100*v.Used, delayUs);
+        action = "The capture card's rate is not the limit. If raw data is " + ...
+            "still lost, look at this computer: where the recording is saved " + ...
+            "and the network adapter.";
+end
+f = struct("Confidence", confidence, "Classification", classification, ...
+    "Summary", summary, "RecommendedAction", action, "OfficialFixStep", [], ...
+    "Evidence", "");
+end

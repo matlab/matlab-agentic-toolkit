@@ -6,61 +6,45 @@
 > an **existing** model where compartments must swap positions or change
 > sizes.
 
-The diagram API enforces constraints in real-time: species must remain
-inside their parent compartment's bounds, and compartments cannot
-overlap other blocks. When rearranging an existing layout, moving a
-compartment will fail if its contained species would end up outside the
-new bounds, or if the new position overlaps blocks that haven't been
-moved yet.
+The diagram API enforces constraints in real time: a species can never
+be moved outside its parent compartment, and compartments cannot overlap
+other compartments or species. Moving a compartment carries its species
+with it, so species never need to be staged separately. Reaction nodes
+do not block compartment moves, but staging them keeps lines out of the way.
 
 **For rearrangements involving multiple compartments, follow this
-5-phase procedure:**
+4-phase procedure:**
 
 ## Phase 1: Move all reaction nodes to a staging area
-
-Reaction nodes can block compartment movement. Evacuate them first:
 
 ```matlab
 allRxns = model.Reactions;
 for i = 1:numel(allRxns)
     try
-        simbio.diagram.setBlock(allRxns(i), 'Position', [3000 + i*30, 3000, 15, 15]);
+        simbio.diagram.setBlock(allRxns(i), 'Position', ...
+            [55000 + mod(i-1,20)*30, floor((i-1)/20)*30, 15, 15]);
     catch
     end
 end
 ```
 
-## Phase 2: Move all species to a staging area
+## Phase 2: Move all compartments (with their species) to a staging area
 
-Move every species to a far-away coordinate so they don't constrain
-compartment movement:
-
-```matlab
-allSpecies = model.Species;
-for i = 1:numel(allSpecies)
-    try
-        simbio.diagram.setBlock(allSpecies(i), 'Position', [5000 + i*60, 5000, 32, 16]);
-    catch
-    end
-end
-```
-
-## Phase 3: Move all compartments to a staging area
-
-With species and reactions out of the way, spread compartments apart:
+Spread compartments apart so none overlap at their final positions:
 
 ```matlab
 allComps = model.Compartments;
 for i = 1:numel(allComps)
     try
-        simbio.diagram.setBlock(allComps(i), 'Position', [8000 + i*300, 8000, 250, 250]);
+        simbio.diagram.setBlock(allComps(i), 'Position', ...
+            [60000, (i-1)*300, 200, 200]);
     catch e
         fprintf('Comp %s: %s\n', allComps(i).Name, e.message);
     end
 end
 ```
 
-## Phase 4: Position at final locations
+## Phase 3: Position at final locations
 
 Now place compartments at their final positions (no overlap conflicts),
 then place species inside at planned coordinates, then reactions:
@@ -74,27 +58,78 @@ simbio.diagram.setBlock(comp, 'Position', [x y width height]);
 simbio.diagram.setBlock(species(1), 'Position', [x+40, y+30, 50, 16]);
 simbio.diagram.setBlock(species(2), 'Position', [x+140, y+30, 80, 16]);
 
-% 3. Position reactions
-repositionAllReactions(model);
+% 3. Bring every staged reaction back (repositionAllReactions only moves
+%    reactions it flags, and does nothing above 400 blocks)
+for r = model.Reactions'
+    pos = computeSafeReactionPosition(model, r);
+    simbio.diagram.setBlock(r, 'Position', pos);
+end
+if numel(model.Species) + numel(model.Reactions) <= 400
+    repositionAllReactions(model);
+end
 ```
 
-If you don't have specific planned coordinates for species, distribute
-them in a row inside the compartment with even spacing:
+If you don't have specific planned coordinates for species, use the
+**equal-distribution** formula — it produces uniform margins and
+inter-species gaps even when species have different widths:
 
 ```matlab
 species = comp.Species;
 n = numel(species);
-margin = 30;
-spWidth = 50;  % scale per name length: <=5→50, 6-12→100, 13+→130
-spacing = (width - 2*margin - spWidth) / max(n-1, 1);
+% Scale width by name length: <=5 chars → 50, 6-12 → 100, 13+ → 130
+widths = arrayfun(@(s) 50 + 50*(length(s.Name)>5) + 30*(length(s.Name)>12), species);
+totalW = sum(widths);
+gap = (width - totalW) / (n + 1);  % equal margins and inter-species gaps
+sx = x + gap;
+sy = y + round(height/2) - 8;
 for i = 1:n
-    sx = x + margin + (i-1)*spacing;
-    sy = y + height/2 - 8;
-    simbio.diagram.setBlock(species(i), 'Position', [round(sx) round(sy) spWidth 16]);
+    simbio.diagram.setBlock(species(i), 'Position', [round(sx) round(sy) widths(i) 16]);
+    sx = sx + widths(i) + gap;
 end
 ```
 
-## Phase 5: Verify no blocks are stranded
+### Two-row layout (4+ species per compartment)
+
+When a compartment contains 4 or more species, split them into two rows
+by role (e.g., free species in row 1, complexes in row 2). Apply
+equal-distribution to each row independently:
+
+```matlab
+% Split species into two groups by role
+r1Names = {'ADC','Ab','FcRn'};          r1Widths = [50, 50, 50];
+r2Names = {'ADC_FcRn','Ab_FcRn','Payload'}; r2Widths = [100, 100, 100];
+
+% Center two rows vertically in compartment
+rowGap = 60;  % vertical gap between rows
+contentH = 16 + rowGap + 16;
+topMargin = round((height - contentH) / 2);
+
+% Row 1
+gap1 = (width - sum(r1Widths)) / (numel(r1Widths) + 1);
+sx = x + gap1;
+sy = y + topMargin;
+for i = 1:numel(r1Names)
+    sp = comp.Species(strcmp({comp.Species.Name}, r1Names{i}));
+    simbio.diagram.setBlock(sp, 'Position', [round(sx) round(sy) r1Widths(i) 16]);
+    sx = sx + r1Widths(i) + gap1;
+end
+
+% Row 2
+gap2 = (width - sum(r2Widths)) / (numel(r2Widths) + 1);
+sx = x + gap2;
+sy = y + topMargin + 16 + rowGap;
+for i = 1:numel(r2Names)
+    sp = comp.Species(strcmp({comp.Species.Name}, r2Names{i}));
+    simbio.diagram.setBlock(sp, 'Position', [round(sx) round(sy) r2Widths(i) 16]);
+    sx = sx + r2Widths(i) + gap2;
+end
+```
+
+**Sizing rule:** Compartments with two rows of species need at least
+**160 px height** to avoid crowding. Use `height = contentH + 2*topMargin`
+where `topMargin >= 30` and `rowGap >= 50`.
+
+## Phase 4: Verify no blocks are stranded
 
 After placing all blocks at final positions, scan every block to ensure
 none were left behind at staging coordinates (>= 2500 px from layout
@@ -122,6 +157,7 @@ end
 % Check species
 for i = 1:numel(model.Species)
     p = simbio.diagram.getBlock(model.Species(i), 'Position');
+    if iscell(p), p = p{1}; end  % split (cloned) species return a cell
     dist = sqrt((p(1)-layoutCenter(1))^2 + (p(2)-layoutCenter(2))^2);
     if dist > threshold
         fprintf('STRANDED: Species %s at [%d %d]\n', model.Species(i).Name, p(1), p(2));
@@ -129,8 +165,8 @@ for i = 1:numel(model.Species)
 end
 ```
 
-**Fix stranded blocks immediately** — use `computeSafeReactionPosition`
-for stranded reactions, and reposition stranded species inside their
+**Fix stranded blocks immediately** — `setBlock` stranded reactions to
+the position `computeSafeReactionPosition` returns, and reposition stranded species inside their
 parent compartment.
 
 ## When evacuation is needed vs not needed

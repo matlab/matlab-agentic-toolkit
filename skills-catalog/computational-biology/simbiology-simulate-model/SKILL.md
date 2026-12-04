@@ -1,10 +1,10 @@
 ---
 name: simbiology-simulate-model
-description: "Simulate SimBiology models — ODE, stochastic (SSA), scenarios, and sensitivity analysis. Use when asked to run, simulate, predict, explore what-if, or identify influential parameters."
+description: "Simulate SimBiology models (requires SimBiology) — sbiosimulate, ODE and stochastic (SSA) runs, dose and parameter scenarios, virtual populations, and Sobol, Morris, or local sensitivity. Use when asked to simulate or run a SimBiology model or .sbproj project, predict concentration-time profiles, explore what-if dosing, or find which parameters matter. Global sensitivity sampling needs Statistics and Machine Learning Toolbox."
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "2.0"
+  version: "2.1"
 ---
 
 # Simulate SimBiology Models
@@ -30,13 +30,6 @@ scenario exploration, and sensitivity analysis.
 
 ## Must-Follow Rules
 
-### 0. Add helper scripts to the MATLAB path first
-
-Run at the start of every session:
-```matlab
-addpath(fullfile('<WORKSPACE_ROOT>', '.claude', 'skills', 'simbiology-simulate-model', 'scripts'));
-```
-
 ### 1. Element-wise operators in observables
 
 Use `./` and `.*` (element-wise) in observable expressions when mixing
@@ -45,10 +38,11 @@ size mismatches at simulation time.
 
 ### 2. StatesToLog for constant parameters
 
-When observables reference constant parameters (e.g., `Drug ./ Vd`),
-add those parameters explicitly to `StatesToLog`:
+Observables that reference constant parameters or compartments (e.g., `Drug ./ Vd`)
+error at simulation time unless those are logged. Before the first simulation
+of any loaded model that has observables, log every constant:
 ```matlab
-cs.RuntimeOptions.StatesToLog = [m.Species; sbioselect(m,'Type','parameter','Name','Vd')];
+cs.RuntimeOptions.StatesToLog = [m.Species; m.Compartments; sbioselect(m,'Type','parameter','Constant',true)];
 ```
 `StatesToLog = 'all'` does **not** log constant compartments or parameters.
 
@@ -98,7 +92,9 @@ cs.StopTime = 24;  % now correctly 24 hours
 
 Factorial scenario results come back interleaved by the first dimension.
 Always use `generate(sc)` to map result indices to conditions — never
-assume all entries of one factor appear consecutively.
+assume all entries of one factor appear consecutively. For distribution
+entries, set `sc.RandomSeed` first. Otherwise each `generate` and each
+simulation draws new samples, and the labels won't match the results.
 
 ## Decision Table
 
@@ -117,18 +113,18 @@ Prefer returning **SimData** (single output) — it carries state names,
 units, and metadata, and works directly with `sbioplot` and `selectbyname`:
 
 ```matlab
-m = getModelByUUID(modelId);
+% m: the model object you built or loaded
 cs = getconfigset(m, 'active');
 cs.StopTime = 24;
 cs.SolverType = 'ode15s';
 simData = sbiosimulate(m);
 ```
 
-With a dose (configset is **required** as 2nd argument when passing doses):
+With a dose or variant (configset is optional; full order is `(m, cs, variant, dose)`):
 ```matlab
 d = sbiodose('Bolus', 'schedule');
 d.TargetName = 'Drug'; d.Amount = 100; d.Time = 0;
-simData = sbiosimulate(m, cs, d);  % NOT sbiosimulate(m, d) — errors
+simData = sbiosimulate(m, cs, d);  % sbiosimulate(m, d) also works
 ```
 
 ## Plotting Results
@@ -163,6 +159,10 @@ Or use `getdata()` to get arrays:
 [t, x, names] = getdata(selectbyname(simData, 'Central.Drug'));
 ```
 
+SimData repeats time points at dose events, so `interp1` on `simData.Time`
+errors ("Sample points must be unique"). Use `resample(simData, times)` or set
+`cs.SolverOptions.OutputTimes` instead.
+
 For quick numeric access to all states without SimData, use the
 three-output form:
 ```matlab
@@ -181,7 +181,8 @@ simData = sbiosimulate(m);  % faster
 - Call only right before `sbiosimulate` — not before fitting or analysis functions
 - Valid after changing parameter/species **values** (e.g., `p.Value = 0.2`)
 - **Invalidated** by structural changes (adding reactions, species, compartments) — must re-accelerate
-- Do NOT use with `createSimFunction`, Scenarios, sensitivity, or fitting — these handle acceleration internally via `AutoAccelerate`
+- Do NOT use with `createSimFunction`, Scenarios, sensitivity, or fitting — these accelerate internally (`AutoAccelerate` on SimFunction, `'Accelerate'` for `sbiosobol`/`sbioelementaryeffects`)
+- Needs a supported C compiler (`mex -setup`). Without one, MATLAB only warns and runs unaccelerated
 
 ## Repeated Simulation (`createSimFunction`)
 
@@ -194,7 +195,7 @@ r2 = simfun([0.1, 0.5; 0.3, 1.0], 24); % multiple parameter sets (rows)
 ```
 
 - Compiles once, runs many — much faster than `sbiosimulate` in a loop
-- **Exception:** SSA (stochastic) requires `sbiosimulate` in a loop because each run needs fresh random state; `createSimFunction` does not support stochastic solvers
+- Works with SSA too: each row gives a fresh stochastic trajectory
 - Compatible with `parfor` (Parallel Computing Toolbox)
 - Returns `SimData` objects; use `.getdata()` to extract arrays
 
@@ -237,7 +238,8 @@ add(sc, combination, name, values, ...)
 ```
 
 The combination type (`'cartesian'` or `'elementwise'`) is **always the
-second argument** to `add()`. Putting it elsewhere errors.
+second argument** to `add()`. Putting it elsewhere errors. Count combinations
+with `getNumberScenarios(sc)` (there is no count property).
 
 ### Dose sweep
 
@@ -252,9 +254,12 @@ sc = SimBiology.Scenarios('DoseLevel', [d1, d2]);
 ```matlab
 sc = SimBiology.Scenarios('DoseLevel', [d1, d2]);
 add(sc, 'cartesian', 'ke', [0.05 0.1 0.2]);  % 2 x 3 = 6 combinations
-simfun = createSimFunction(model, sc, {'Drug'}, []);
+simfun = createSimFunction(model, sc, {'Drug'}, []);  % doses come from sc: dosed must be []
 results = simfun(sc, 24);
 ```
+
+Naming dosed species when `sc` already holds the doses errors ("Number of
+elements in the Dosed property..."). Name them only when you pass dose tables.
 
 ### Parameter sweep with dosed SimFunction
 
@@ -308,9 +313,10 @@ Scenarios can sample from probability distributions — use this for virtual
 patient simulations instead of manually generating parameter matrices:
 
 ```matlab
-pd = makedist('Lognormal', 'mu', log(0.1), 'sigma', 0.3);
+pd = makedist('Lognormal', 'mu', log(0.1), 'sigma', 0.3);  % median 0.1 (mean ~0.105)
 sc = SimBiology.Scenarios;
 add(sc, 'elementwise', 'ke', pd, 'Number', 50);
+sc.RandomSeed = 1;  % so generate(sc) matches the simulated samples
 simfun = createSimFunction(model, sc, {'Drug'}, []);
 results = simfun(sc, 24);
 ```
@@ -323,6 +329,16 @@ d.TargetName = 'Drug'; d.Amount = 100;
 d.StartTime = 0; d.Interval = 12; d.RepeatCount = 50;
 cs.StopTime = d.Interval * (d.RepeatCount + 1);
 [t, x, names] = sbiosimulate(model, cs, d);
+```
+
+### Steady state directly (`sbiosteadystate`)
+
+`sbiosteadystate` accepts only bolus schedule doses at time 0. Model a constant
+infusion as a zero-order input reaction instead of a rate dose:
+```matlab
+addparameter(model, 'Rin', 10, 'ValueUnits', 'milligram/hour');  % match the species units; omit in a unitless model
+rx = addreaction(model, 'null -> Central.Drug'); rx.ReactionRate = 'Rin';
+[ok, ~, mSS] = sbiosteadystate(model);                  % mSS holds steady-state values
 ```
 
 ## Stochastic Simulation (SSA)
@@ -347,6 +363,7 @@ allResults = cell(nRuns, 1);
 for i = 1:nRuns
     allResults{i} = sbiosimulate(model);
 end
+% Or: simDataArray = sbioensemblerun(model, nRuns);
 ```
 
 ### Gene expression template (all MassAction)
@@ -381,24 +398,30 @@ After SSA, reset solver: `cs.SolverType = 'ode15s';`
 
 ### Sobol (global, quantitative)
 
+Always pass evenly spaced `OutputTimes`. The default solver times cluster
+early, so indices averaged over them skew the ranking.
+
+Default sampling (`"sobol"` for Sobol, `"lhs"` for Morris) needs
+Statistics and Machine Learning Toolbox. Without it, pass `'SamplingMethod','random'`.
+
 ```matlab
 bounds = [0.01 1; 0.1 5];  % [low high] per parameter
 sobolResults = sbiosobol(m, {'ke','ka'}, {'Drug'}, ...
     'OutputTimes', 0:1:24, 'NumberSamples', 500, 'Bounds', bounds);
 plot(sobolResults);
 
-% Extract indices from struct array
+% Extract indices from struct array (nParams x nObservables)
 for i = 1:numel(sobolResults.SobolIndices)
-    Si  = mean(sobolResults.SobolIndices(i).FirstOrder, 'omitnan');
-    STi = mean(sobolResults.SobolIndices(i).TotalOrder, 'omitnan');
-    fprintf('%s: Si=%.3f, STi=%.3f\n', sobolResults.SobolIndices(i).Parameter, Si, STi);
+    si = sobolResults.SobolIndices(i);
+    fprintf('%s / %s: Si=%.3f, STi=%.3f\n', si.Parameter, si.Observable, ...
+        mean(si.FirstOrder, 'omitnan'), mean(si.TotalOrder, 'omitnan'));
 end
 ```
 
 - **First-order (Si):** variance due to parameter alone
 - **Total-order (STi):** variance due to parameter + all interactions
 - Large gap STi - Si → strong interaction effects
-- Access via `sobolResults.SobolIndices(i).FirstOrder` / `.TotalOrder` (struct array, one per parameter)
+- Access via `sobolResults.SobolIndices(i).FirstOrder` / `.TotalOrder` (struct array, nParams x nObservables); output variance is `sobolResults.Variance`
 
 ### Morris screening (global, ranking)
 
@@ -414,37 +437,39 @@ eeResults = sbioelementaryeffects(m, {'ke','ka'}, {'Drug'}, ...
 ### Local sensitivity
 
 ```matlab
+sa = cs.SensitivityAnalysisOptions;
+oldSettings = {cs.SolverOptions.SensitivityAnalysis, sa.Normalization, sa.Inputs, sa.Outputs};
 cs.SolverOptions.SensitivityAnalysis = true;
-cs.SensitivityAnalysisOptions.Normalization = 'Full';
-cs.SensitivityAnalysisOptions.Inputs = sbioselect(m,'Type','parameter','Name',{'ke','ka'});
-cs.SensitivityAnalysisOptions.Outputs = sbioselect(m,'Type','species','Name','Drug');
-simData = sbiosimulate(m);
-[t, R] = getsensmatrix(simData);
-% IMPORTANT: Reset after use
-cs.SolverOptions.SensitivityAnalysis = false;
-cs.SensitivityAnalysisOptions.Inputs = [];
-cs.SensitivityAnalysisOptions.Outputs = [];
+sa.Normalization = 'Full';
+sa.Inputs = sbioselect(m, 'Type', 'parameter', 'Name', {'ke', 'ka'});
+sa.Outputs = sbioselect(m, 'Type', 'species', 'Name', 'Drug');
+simErr = [];
+try
+    simData = sbiosimulate(m);
+    [t, R] = getsensmatrix(simData);
+catch simErr
+end
+% IMPORTANT: Restore the previous settings, even if the simulation failed
+cs.SolverOptions.SensitivityAnalysis = oldSettings{1};
+[sa.Normalization, sa.Inputs, sa.Outputs] = oldSettings{2:4};
+if ~isempty(simErr), rethrow(simErr); end
 ```
 
 | Normalization | Meaning |
 |---|---|
 | `'None'` | Raw dY/dp |
-| `'Half'` | (p/y) dY/dp |
-| `'Full'` | Dimensionless; both sides normalized |
+| `'Half'` | (1/y) dY/dp |
+| `'Full'` | (p/y) dY/dp, dimensionless |
 
 ## Conventions
 
-- **Loading `.sbproj` files:** `sbioloadproject` returns a struct with the model name as field — extract dynamically:
-  ```matlab
-  proj = sbioloadproject('file.sbproj');
-  fn = fieldnames(proj);
-  model = proj.(fn{1});
-  ```
-- Pass **model objects** (not UUID strings) to simulation functions
-- Use `getModelByUUID(uuid)` to recover handles (provided by this skill's `scripts/` directory — add to path at session start)
+- **Loading `.sbproj` files:** see "Model" in `simbiology-build-model` (struct fields are saved variable names, not model names)
+- Pass **model objects** (not names) to simulation functions, and keep them in workspace variables between calls. To find a model again after its variable is lost, tag it when you create it (see "Model" in `simbiology-build-model`)
 - `createSimFunction` returns `SimData`; extract with `.getdata()`
 - Pass model directly to `sbiosobol`/`sbioelementaryeffects` (not a SimFunction)
 - Bounds matrix: one row per parameter, columns `[low high]`
+- **UseParallel (R2026b+):** Use `"auto"` (pool if available) or `"on"` (require pool, error if unavailable) instead of `true`/`false`. R2026a accepts only `true`/`false`. Applies to `createSimFunction`, `sbiosobol`, `sbioelementaryeffects`, `sbiompgsa`.
+- **Hierarchical models (R2026b+):** Simulating a model uses only that model's configset; `updateConfigsets(model, cs)` optionally gives submodels the same settings for simulating them on their own. Name dose targets and variant entries by fully qualified name (FQN), pass a submodel's own variants and doses explicitly, and log only resolved quantities. `sbiosimulate` returns a 4th output (`fullyQualifiedNames`; R2026a has only 3). After changing values in a submodel (`model.Models`) or running with a variant, call `verify(model)` before the next `sbiosimulate`. See `simbiology-build-model` `references/hierarchical-models-guidance.md`.
 
 ## References
 
