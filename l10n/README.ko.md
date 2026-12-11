@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./README.md
 - Branch: main
-- Commit: 7223dbeeacdccf5b6421b6528cf4600465ec87e8
+- Commit: 4c441ae109a43f20180c1ada499245afc9161474
 -->
 
 # MATLAB Agentic Toolkit
@@ -47,17 +47,23 @@ MATLAB&reg; Agentic Toolkit은 AI 에이전트가 MATLAB 및 해당 툴박스와
 
 ### 명령줄에서 MATLAB Agentic Toolkit 설치
 
-Claude Code, GitHub Copilot CLI, GitHub Copilot in Visual Studio&reg; Code 또는 OpenAI Codex를 사용하는 경우, Agentic Toolkit 인스톨러를 사용하여 운영 체제 명령줄에서 MATLAB Agentic Toolkit, Simulink Agentic Toolkit 및 MATLAB MCP Server를 함께 설정할 수 있습니다. 자세한 내용은 [Agentic Toolkit 인스톨러](https://github.com/matlab/agentic-toolkit-installer)를 참조하십시오. 또한 이 리포지토리를 참조하여 구성을 사용자 지정하거나 툴킷을 오프라인으로 설치할 수도 있습니다.
+Claude Code, GitHub Copilot CLI, GitHub Copilot in Visual Studio&reg; Code 또는 OpenAI Codex의 경우, Agentic Toolkit 인스톨러를 사용하여 운영 체제 명령줄에서 MATLAB Agentic Toolkit, Simulink Agentic Toolkit 및 MATLAB MCP Server를 함께 설치하십시오. 이 인스톨러는 이러한 AI 에이전트 사용자에게 권장되며, Simulink Agentic Toolkit을 설치하려면 반드시 사용해야 합니다. 이 인스톨러는 기존에 설치된 Agentic Toolkit과 MATLAB MCP Server를 대체합니다. 인스톨러가 지원하지 않는 에이전트와 함께 Simulink Agentic Toolkit을 사용하는 경우에는 [Manual Coding Agent Setup](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Manual-Coding-Agent-Setup.md)을 참조하십시오.
+
+구성을 사용자 지정하거나 툴킷을 오프라인으로 설치하는 방법에 관한 문서를 비롯한 자세한 내용은 [Agentic Toolkit 인스톨러](https://github.com/matlab/agentic-toolkit-installer)를 참조하십시오.
 
 ### MATLAB에서 MATLAB Agentic Toolkit 설치
 
-MATLAB에서 직접 MATLAB Agentic Toolkit을 설치할 수도 있습니다.
+MATLAB 인스톨러 애드온을 사용하여 MATLAB에서 직접 MATLAB Agentic Toolkit과 MATLAB MCP Server를 설치할 수도 있습니다. 이 애드온은 Simulink Agentic Toolkit을 설치하지 않습니다.
+
+다음을 사용하는 경우 MATLAB 인스톨러 애드온을 사용하십시오.
+- Gemini CLI 또는 Amp.
+- 지원되지 않는 AI 에이전트를 사용 중이며, 해당 에이전트가 `~/.agents/skills/`에서 스킬을 검색하는 경우. 애드온에서 Codex를 선택하여 `~.agents/skills/` 폴더에 스킬을 설치한 다음, [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-core-server) GitHub 리포지토리의 지침에 따라 MATLAB MCP Server를 수동으로 구성하십시오.
 
 > 참고: 로컬 파일에서의 설치, 오프라인 환경에서의 설치, 이 툴킷의 구성 옵션, 플랫폼별 참고 사항, 검증 절차, 문제 해결 및 인스톨러를 사용하지 않는 수동 설정에 대한 지침은 [구성 및 문제 해결](Configuration_and_Troubleshooting.ko.md)을 참조하십시오. MCP 서버가 이미 설치되어 있고 스킬만 추가해야 하는 경우 [스킬만 추가하기](Configuration_and_Troubleshooting.ko.md#adding-skills-only)를 참조하십시오.
 
 MATLAB에서 툴킷을 설치하려면 다음 단계를 따르십시오.
 
-1. Agentic Toolkit 인스톨러 패키지를 다운로드하려면 [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx)를 클릭하십시오.
+1. 인스톨러 애드온을 다운로드하려면 [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx)를 클릭하십시오.
 2. 다운로드한 파일을 MATLAB에서 열어 인스톨러 애드온을 설치하십시오.
 3. MATLAB에서 다음 명령을 실행하십시오.
 
@@ -84,7 +90,7 @@ What version of MATLAB is running? List the installed toolboxes.
 ```
 
 ### MCP 툴을 사용한 MATLAB 코드 실행 및 테스트
-MATLAB Agentic Toolkit을 설치한 후에는 에이전트가 MATLAB MCP Server에서 제공하는 다음 툴을 사용할 수 있습니다.
+MATLAB Agentic Toolkit을 설치한 후에는 에이전트가 다음 툴을 사용할 수 있습니다.
 
 | 에이전트에 요청할 수 있는 작업 | 에이전트가 사용하는 툴 |
 |------|------------------------|
@@ -93,6 +99,8 @@ MATLAB Agentic Toolkit을 설치한 후에는 에이전트가 MATLAB MCP Server�
 | `runtests`를 통해 테스트를 실행하고 구조화된 결과를 반환 | `run_matlab_test_file`|
 | 코드 분석기를 사용한 정적 분석 | `check_matlab_code` |
 | 설치된 MATLAB 버전 및 툴박스 나열 | `detect_matlab_toolboxes` |
+| MATLAB 데스크탑의 편집기 문서, 저장되지 않은 편집 내용, 선택 영역, 패널 및 레이아웃에 관한 정보 읽기(R2025a 이상) | `read_matlab_desktop` |
+| 편집기 문서 열기, 편집, 저장 및 닫기와 MATLAB 데스크탑의 패널 및 레이아웃 정렬(R2025a 이상) | `control_matlab_desktop` |
 
 서버는 `matlab_coding_guidelines`(코딩 표준)와 `plain_text_live_code_guidelines`(라이브 스크립트 형식 규칙)의 두 가지 MCP 리소스도 제공합니다. 이러한 리소스는 에이전트가 필요에 따라 읽을 수 있는 참조 정보를 제공합니다.
 
@@ -104,7 +112,7 @@ MATLAB Agentic Toolkit을 설치한 후에는 에이전트가 MathWorks&reg;가 
 
 | 스킬 그룹 | 설명 |
 |-------------|-------------|
-| [**MATLAB 코어**](skills-catalog/README.ko.md#matlab-코어-matlab-core) | MATLAB 코드를 생성, 디버그, 검토하고 MATLAB 설치를 관리 |
+| [**MATLAB 코어**](skills-catalog/README.ko.md#matlab-코어-matlab-core) | MATLAB MCP Server를 사용하여 설치 관리, 문서 읽기, 코드 검토 및 디버그 |
 | [**MATLAB 앱 작성**](skills-catalog/README.ko.md#matlab-앱-작성-matlab-app-building) | UI 컴포넌트, 레이아웃, 콜백, 웹 통합을 사용하여 프로그래밍 방식으로 MATLAB 앱 작성 |
 | [**MATLAB 데이터 가져오기 및 분석**](skills-catalog/README.ko.md#matlab-데이터-가져오기-및-분석-matlab-data-import-and-analysis) | 테이블, 타임테이블, 필터링, 집계, 시계열 연산을 사용하여 MATLAB에서 데이터 가져오기, 내보내기 및 분석 |
 | [**MATLAB 외부 언어 인터페이스**](skills-catalog/README.ko.md#matlab-외부-언어-인터페이스-matlab-external-language-interfaces) | MATLAB에서 Python&reg; 라이브러리를 호출하고, Java&reg; Runtime Environment(JRE&trade;)를 구성하고, MEX 파일을 interleaved complex API(실수부/허수부 결합형 복소수 API)로 업그레이드 |
@@ -116,18 +124,18 @@ MATLAB Agentic Toolkit을 설치한 후에는 에이전트가 MathWorks&reg;가 
 | 스킬 그룹 | 지원 제품 |
 |-------------|--------------------|
 | [**항공우주**](skills-catalog/README.ko.md#항공우주-aerospace) | Aerospace Toolbox&trade; |
-| [**AI 및 통계학**](skills-catalog/README.ko.md#ai-및-통계학-ai-and-statistics) | Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, MATLAB Compiler SDK&trade;, MATLAB Report Generator&trade;, Optimization Toolbox&trade;, Parallel Computing Toolbox&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, Deep Learning Toolbox Converter for TensorFlow Models&trade; |
+| [**AI 및 통계학**](skills-catalog/README.ko.md#ai-및-통계학-ai-and-statistics) | Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, Deep Learning Toolbox Converter for TensorFlow Models&trade; |
 | [**자동차**](skills-catalog/README.ko.md#자동차-automotive) | Automated Driving Toolbox&trade;, Computer Vision Toolbox&trade;, RoadRunner, RoadRunner Scenario, RoadRunner Scene Builder, Sensor Fusion and Tracking Toolbox&trade;, Vehicle Dynamics Blockset&trade;, Extended Tire Features for Vehicle Dynamics Blockset&trade;, Automated Driving Toolbox Interface for Eclipse SUMO Traffic Simulator&trade;, Scenario Builder for Automated Driving Toolbox&trade; |
 | [**클라우드 솔루션**](skills-catalog/README.ko.md#클라우드-솔루션-cloud-solutions) | MATLAB Drive&trade; |
-| [**코드 생성**](skills-catalog/README.ko.md#코드-생성-code-generation) | Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, Parallel Computing Toolbox, MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; |
-| [**계산 생물학**](skills-catalog/README.ko.md#계산-생물학-computational-biology) | SimBiology&trade;, Statistics and Machine Learning Toolbox |
+| [**코드 생성**](skills-catalog/README.ko.md#코드-생성-code-generation) | Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; |
+| [**계산 생물학**](skills-catalog/README.ko.md#계산-생물학-computational-biology) | Bioinformatics Toolbox&trade;, SimBiology&trade; |
 | [**계산 금융**](skills-catalog/README.ko.md#계산-금융-computational-finance) | Datafeed Toolbox&trade;, Econometrics Toolbox&trade;, Financial Instruments Toolbox&trade;, Financial Toolbox&trade;, Spreadsheet Link&trade; |
 | [**제어 시스템**](skills-catalog/README.ko.md#제어-시스템-control-systems) | Control System Toolbox&trade;, Predictive Maintenance Toolbox&trade;, Signal Processing Toolbox&trade;, Statistics and Machine Learning Toolbox, System Identification Toolbox&trade; |
 | [**영상 처리 및 컴퓨터 비전**](skills-catalog/README.ko.md#영상-처리-및-컴퓨터-비전-image-processing-and-computer-vision) | Computer Vision Toolbox, Deep Learning Toolbox, Image Processing Toolbox&trade;, Lidar Toolbox&trade;, Medical Imaging Toolbox&trade;, Optical Design and Simulation Library for Image Processing Toolbox&trade;, Visual Inspection Toolbox&trade; |
-| [**수학 및 최적화**](skills-catalog/README.ko.md#수학-및-최적화-math-and-optimization) | Optimization Toolbox, Partial Differential Equation Toolbox&trade;, Symbolic Math Toolbox&trade; |
-| [**병렬 연산**](skills-catalog/README.ko.md#병렬-연산-parallel-computing) | Parallel Computing Toolbox, MATLAB Parallel Server&trade; |
+| [**수학 및 최적화**](skills-catalog/README.ko.md#수학-및-최적화-math-and-optimization) | Optimization Toolbox&trade;, Partial Differential Equation Toolbox&trade;, Symbolic Math Toolbox&trade; |
+| [**병렬 연산**](skills-catalog/README.ko.md#병렬-연산-parallel-computing) | Parallel Computing Toolbox&trade;, MATLAB Parallel Server&trade; |
 | [**레이다**](skills-catalog/README.ko.md#레이다-radar) | Mapping Toolbox&trade;, Phased Array System Toolbox&trade;, Radar Toolbox&trade;, Sensor Fusion and Tracking Toolbox, Signal Processing Toolbox, 3D Scenarios |
-| [**리포팅 및 데이터베이스 액세스**](skills-catalog/README.ko.md#리포팅-및-데이터베이스-액세스-reporting-and-database-access) | Database Toolbox&trade;, MATLAB Report Generator, Parallel Computing Toolbox, Simulink Report Generator&trade; |
+| [**리포팅 및 데이터베이스 액세스**](skills-catalog/README.ko.md#리포팅-및-데이터베이스-액세스-reporting-and-database-access) | Database Toolbox&trade;, MATLAB Report Generator&trade;, Simulink Report Generator&trade; |
 | [**RF 및 혼성 신호**](skills-catalog/README.ko.md#rf-및-혼성-신호-rf-and-mixed-signal) | Antenna Toolbox&trade;, Mixed-Signal Blockset&trade;, RF Blockset&trade;, RF PCB Toolbox&trade;, RF Toolbox&trade;, SerDes Toolbox&trade;, Signal Integrity Toolbox, Signal Processing Toolbox, Statistics and Machine Learning Toolbox |
 | [**로보틱스 및 자율 시스템**](skills-catalog/README.ko.md#로보틱스-및-자율-시스템-robotics-and-autonomous-systems) | Navigation Toolbox&trade;, UAV Toolbox&trade;, Robotics System Toolbox&trade; |
 | [**신호 처리**](skills-catalog/README.ko.md#신호-처리-signal-processing) | Audio Toolbox&trade;, DSP HDL Toolbox&trade;, DSP System Toolbox&trade;, Fixed-Point Designer, HDL Coder&trade;, Signal Processing Toolbox, Wavelet Toolbox&trade; |

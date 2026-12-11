@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./skills-catalog/README.md
 - Branch: main
-- Commit: 7223dbeeacdccf5b6421b6528cf4600465ec87e8
+- Commit: ae37c2da4f3d5b3bb87f2ed3c61dbede9f835cbf
 -->
 
 # 스킬 카탈로그
@@ -22,7 +22,7 @@ Source English Markdown:
 <!-- BEGIN SKILLS -->
 ### MATLAB 코어 ([`matlab-core`](../../skills-catalog/matlab-core/))
 
-MATLAB&reg; 코드를 생성, 디버그, 검토하고 MATLAB 설치를 관리
+MATLAB&reg; MCP Server를 사용하여 설치 관리, 문서 읽기, 코드 검토 및 디버그
 
 | 스킬 | 에이전트에 가르치는 내용 |
 |-------|---------------------------|
@@ -101,7 +101,7 @@ Aerospace Toolbox&trade; 지원
 
 ### AI 및 통계학 ([`ai-and-statistics`](../../skills-catalog/ai-and-statistics/))
 
-Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, MATLAB Compiler SDK&trade;, MATLAB Report Generator&trade;, Optimization Toolbox&trade;, Parallel Computing Toolbox&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, Deep Learning Toolbox Converter for TensorFlow Models&trade; 지원
+Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, Deep Learning Toolbox Converter for TensorFlow Models&trade; 지원
 
 | 스킬 | 에이전트에 가르치는 내용 |
 |-------|---------------------------|
@@ -142,7 +142,7 @@ MATLAB Drive&trade; 지원
 
 ### 코드 생성 ([`code-generation`](../../skills-catalog/code-generation/))
 
-Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, Parallel Computing Toolbox, MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; 지원
+Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; 지원
 
 | 스킬 | 에이전트에 가르치는 내용 |
 |-------|---------------------------|
@@ -154,13 +154,15 @@ Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Tes
 
 ### 계산 생물학 ([`computational-biology`](../../skills-catalog/computational-biology/))
 
-SimBiology&trade;, Statistics and Machine Learning Toolbox 지원
+Bioinformatics Toolbox&trade;, SimBiology&trade; 지원
 
 | 스킬 | 에이전트에 가르치는 내용 |
 |-------|---------------------------|
+| `matlab-analyze-bioinformatics-data` | Bioinformatics Toolbox를 사용하여 생물정보학 데이터를 분석합니다. |
+| `matlab-build-biopipeline` | 데이터 처리 파이프라인과 Biopipeline Designer 앱을 빌드하고, 실행하고, 디버그합니다. |
 | `simbiology-build-model` | SimBiology 모델을 처음부터 구축하고, 기존 모델을 수정하고, 다이어그램 레이아웃을 생성합니다. |
 | `simbiology-fit-model` | SimBiology 모델 파라미터를 데이터에 피팅합니다. |
-| `simbiology-simulate-model` | SimBiology 모델에 대해 시뮬레이션을 실행하고, 파라미터 스윕, 가정 시나리오(what-if 시나리오) 탐색 및 민감도 분석을 수행합니다. |
+| `simbiology-simulate-model` | SimBiology 모델에 대해 시뮬레이션을 실행하고, 파라미터 스윕, 투약 시나리오 탐색 및 민감도 분석을 수행합니다. |
 
 ### 계산 금융 ([`computational-finance`](../../skills-catalog/computational-finance/))
 
@@ -203,7 +205,7 @@ Computer Vision Toolbox, Deep Learning Toolbox, Image Processing Toolbox&trade;,
 
 ### 수학 및 최적화 ([`math-and-optimization`](../../skills-catalog/math-and-optimization/))
 
-Optimization Toolbox, Partial Differential Equation Toolbox&trade;, Symbolic Math Toolbox&trade; 지원
+Optimization Toolbox&trade;, Partial Differential Equation Toolbox&trade;, Symbolic Math Toolbox&trade; 지원
 
 | 스킬 | 에이전트에 가르치는 내용 |
 |-------|---------------------------|
@@ -213,7 +215,7 @@ Optimization Toolbox, Partial Differential Equation Toolbox&trade;, Symbolic Mat
 
 ### 병렬 연산 ([`parallel-computing`](../../skills-catalog/parallel-computing/))
 
-Parallel Computing Toolbox, MATLAB Parallel Server&trade; 지원
+Parallel Computing Toolbox&trade;, MATLAB Parallel Server&trade; 지원
 
 | 스킬 | 에이전트에 가르치는 내용 |
 |-------|---------------------------|
@@ -234,10 +236,11 @@ Mapping Toolbox&trade;, Phased Array System Toolbox&trade;, Radar Toolbox&trade;
 | `matlab-design-scenario` | 지형, 건물, 액터가 포함된 3차원 지리 시나리오를 설계하고, 시뮬레이션하고, 분석합니다. |
 | `matlab-import-tracking-data` | 원시 추적 데이터(CSV, XLSX, TXT 또는 MATLAB 테이블)를 Sensor Fusion and Tracking Toolbox에서 사용되는 objectDetection 배열 및 objectTrack 배열로 가져옵니다. |
 | `matlab-simulate-radar-detections` | 감시 및 추적 레이다 시나리오를 위한 통계적 레이다 검출을 시뮬레이션합니다. |
+| `matlab-troubleshoot-ti-mmwave-radar-setup` | Texas Instruments&reg; mmWave 레이다 및 DCA1000의 설정 및 연결 실패를 진단합니다. |
 
 ### 리포팅 및 데이터베이스 액세스 ([`reporting-and-database-access`](../../skills-catalog/reporting-and-database-access/))
 
-Database Toolbox&trade;, MATLAB Report Generator, Parallel Computing Toolbox, Simulink Report Generator&trade; 지원
+Database Toolbox&trade;, MATLAB Report Generator&trade;, Simulink Report Generator&trade; 지원
 
 | 스킬 | 에이전트에 가르치는 내용 |
 |-------|---------------------------|
@@ -320,6 +323,7 @@ Data Acquisition Toolbox&trade;, Image Acquisition Toolbox&trade;, Image Process
 | `matlab-discover-hardware` | 헬퍼 함수를 통해 MATLAB이 지원하는 하드웨어 장치를 검색하고, 검사하고, 설정합니다. |
 | `matlab-enhance-camera-image` | Image Acquisition Toolbox를 통해 연결된 카메라의 영상 품질을 진단하고 개선합니다. |
 | `matlab-find-pi-assets` | piclient 및 afclient를 사용하여 PI Data Archive 태그와 Asset Framework 요소를 찾고 쿼리합니다. |
+| `matlab-guide-hardware-wiring` | MATLAB에 연결된 보드의 하드웨어 배선을 안내하고 회로를 디버그합니다. |
 | `matlab-import-export-vehicle-data` | 로그 파일(ASC, BLF, MDF, DAT, TXT)의 차량 네트워크 데이터를 가져오고, 디코딩하고, 내보내기합니다. 다형성 반환 유형(polymorphic return type)의 올바른 처리, CAN/CAN FD/LIN 디코드 파이프라인, MDF/BLF 쓰기 워크플로를 포함합니다. |
 | `matlab-modernize-daq` | 레거시 세션 기반 Data Acquisition Toolbox 코드를 최신 DataAcquisition 인터페이스로 마이그레이션합니다. |
 | `matlab-use-cameras` | Image Acquisition Toolbox의 videoinput 인터페이스를 사용하여 카메라에 연결하고 영상을 수집합니다. |

@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./Configuration_and_Troubleshooting.md
 - Branch: main
-- Commit: 8c559914c661fb7395d7bf9b4c8cecf55739080b
+- Commit: b6e34776c357041231f720841e5f12ba6a238e7f
 -->
 
 # Configuración y solución de problemas
@@ -37,11 +37,23 @@ Para instalar MATLAB Agentic Toolkit en un entorno sin conexión o aislado, prim
 |----------|----------------|
 | Binario de MCP Server | [Última versión de MATLAB MCP Server](https://github.com/matlab/matlab-mcp-server/releases/latest) — descargue el binario para su plataforma (por ejemplo, `matlab-mcp-server-macos-arm64`, `matlab-mcp-server-windows-x64.exe`). |
 | Toolbox de MCP Server | [Última versión de MATLAB MCP Server](https://github.com/matlab/matlab-mcp-server/releases/latest) — descargue `MATLABMCPServerToolbox.mltbx`. |
-| Paquete del instalador de Agentic Toolkit | [Versión SATK-2026.11.b de Simulink Agentic Toolkit](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b) — descargue `agenticToolkitInstaller.mltbx`. |
 | MATLAB Agentic Toolkit | Clone o descargue desde [GitHub](https://github.com/matlab/matlab-agentic-toolkit). |
-| Simulink Agentic Toolkit | Clone o descargue desde [GitHub](https://github.com/matlab/simulink-agentic-toolkit). Solo es necesario al instalar Simulink Agentic Toolkit.|
+| Simulink Agentic Toolkit (opcional) | Clone o descargue desde [GitHub](https://github.com/matlab/simulink-agentic-toolkit). |
 
-Después de descargar estos artefactos, abra `agenticToolkitInstaller.mltbx` en MATLAB para instalar el complemento del instalador.
+### Instalar sin conexión con Agentic Toolkit Installer
+
+Descargue el binario más reciente de Agentic Toolkit Installer para su plataforma desde la [página de versiones](https://github.com/matlab/agentic-toolkit-installer/releases/latest) en un equipo con acceso a Internet y transfiéralo al equipo de destino o a una ubicación compartida.
+
+Cree un archivo `proxy.yaml` que apunte a los archivos locales con `type: filesystem`. Para obtener más información, consulte [Configure Proxies and Mirrors](https://github.com/matlab/agentic-toolkit-installer#configure-proxies-and-mirrors). Utilice este instalador si necesita Simulink Agentic Toolkit.
+
+### Instalar sin conexión desde MATLAB
+
+Descargue `agenticToolkitInstaller.mltbx` desde la [página de la versión SATK-2026.11.b de Simulink Agentic Toolkit](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b) en un equipo con acceso a Internet y transfiéralo al equipo de destino o a una ubicación compartida.
+
+Abra `agenticToolkitInstaller.mltbx` en MATLAB para instalar el complemento del instalador.
+
+> Nota: Con el complemento del instalador solo puede instalar MATLAB Agentic Toolkit y MATLAB MCP Server. Utilice Agentic Toolkit Installer si también necesita Simulink Agentic Toolkit.
+
 En MATLAB, ejecute el comando `setupAgenticToolkit` en la ventana de comandos con estos argumentos de nombre-valor.
 
 | Argumento | Valor |
@@ -49,7 +61,6 @@ En MATLAB, ejecute el comando `setupAgenticToolkit` en la ventana de comandos co
 | `MCPServerLocation` | Ruta a la descarga del binario de MCP Server |
 | `MCPToolboxLocation` | Ruta a la descarga de la toolbox de MATLAB (`.mltbx`) |
 | `MATLABAgenticToolkitLocation` | Ruta al clon del repositorio de MATLAB Agentic Toolkit |
-| `SimulinkAgenticToolkitLocation` | Ruta al clon del repositorio de Simulink Agentic Toolkit |
 
 El instalador descarga cualquier artefacto que no proporcione localmente. Para impedir el acceso a Internet y notificar un error si un artefacto no está disponible, establezca `Offline=true`. Por ejemplo, utilice este comando para instalar MATLAB Agentic Toolkit desde archivos locales.
 
@@ -101,20 +112,19 @@ Este comando excluye a todos los agentes configurados de la recopilación de dat
 <a id="adding-skills-only"></a>
 ## Agregar solo skills
 
-Si ya tiene MATLAB MCP Server, solo necesita skills. Las skills se organizan en carpetas dentro de `skills-catalog/`, denominadas grupos de skills. Debe instalar el grupo de skills `matlab-core`. Para obtener experiencia adicional en dominios específicos, puede instalar por separado otros grupos de skills específicos. Instale solo las skills necesarias para permitir que su agente active las skills de forma fiable. Para garantizar la carga de una skill específica en su flujo de trabajo, también puede activar manualmente la skill con su nombre.
+Si ya tiene MATLAB MCP Server, solo necesita skills. Las skills se organizan en carpetas dentro de `skills-catalog/`, denominadas grupos de skills. Instale los grupos de skills que necesite. Por ejemplo, instale `matlab-core` para crear, depurar, revisar y administrar código e instalaciones de MATLAB, y agregue otros grupos de skills específicos para obtener conocimientos especializados en un dominio. Instale solo las skills necesarias para permitir que su agente active las skills de forma fiable. Para garantizar la carga de una skill específica en su flujo de trabajo, también puede activar manualmente la skill con su nombre.
 
 Para obtener más información sobre skills y grupos de skills, consulte el [README de `skills-catalog/`](skills-catalog/README.es.md).
 
 ### Claude Code
 
-Cada grupo de skills se proporciona como un plugin de Claude Code. Para agregar un grupo de skills, primero agregue el marketplace e instale el grupo de skills `matlab-core`.
+Cada grupo de skills se proporciona como un plugin de Claude Code. Para agregar un grupo de skills, primero agregue el marketplace.
 
 ```bash
 claude plugin marketplace add "https://github.com/matlab/matlab-agentic-toolkit"
-claude plugin install matlab-core@matlab-agentic-toolkit
 ```
 
-Después de instalar el grupo de skills `matlab-core`, utilice el mismo patrón con el nombre de directorio del grupo para instalar un grupo de skills específico.
+Después de agregar el marketplace, utilice el nombre de directorio del grupo para instalar un grupo de skills específico.
 
 ```bash
 claude plugin install <group-name>@matlab-agentic-toolkit
@@ -243,7 +253,7 @@ A continuación, edite `.vscode/mcp.json` para reemplazar las rutas de marcador 
 | La configuración no encuentra MATLAB | Ubicación de instalación no estándar | Proporcione la ruta cuando se le solicite |
 | La descarga de MCP Server falla | Red/proxy/firewall | Descargue manualmente desde las [versiones de GitHub](https://github.com/matlab/matlab-mcp-core-server/releases), colóquelo en `~/.matlab/agentic-toolkits/bin/`, vuelva a ejecutar la configuración |
 | macOS bloquea el binario de MCP Server | Cuarentena de Gatekeeper | La configuración gestiona esto automáticamente. Si sigue bloqueado (MDM), vaya a Ajustes del Sistema > Privacidad y Seguridad > Permitir de todos modos |
-| El agente no lista las skills de MATLAB | Plugin no instalado o skills no enlazadas | Vuelva a ejecutar la configuración; para Claude Code, pruebe `claude plugin install matlab-core@matlab-agentic-toolkit` |
+| El agente no lista las skills de MATLAB | Plugin no instalado o skills no enlazadas | Vuelva a ejecutar la configuración; para Claude Code, pruebe `claude plugin install <group-name>@matlab-agentic-toolkit` |
 | Las herramientas MCP no logran conectarse | Falta el binario de MCP Server o la ruta en la configuración es incorrecta | Vuelva a ejecutar la configuración inicial para regenerar la configuración. Verifique que el binario existe: `~/.matlab/agentic-toolkits/bin/matlab-mcp-server --version` |
 | `evaluate_matlab_code` devuelve errores | Ruta `--matlab-root` incorrecta, problema de licencia o fallo al iniciar MATLAB | Verifique que MATLAB puede iniciarse: `<matlab-root>/bin/matlab -nodesktop -r "disp('ok'),quit"`. Compruebe el estado de la licencia. Vuelva a ejecutar la configuración para corregir la ruta de la raíz de MATLAB |
 | Las llamadas de herramientas de Codex agotan el tiempo de espera | Tiempo de espera predeterminado de la herramienta demasiado corto para MATLAB | Agregue `tool_timeout_sec = 600` (o superior) a `[mcp_servers.matlab]` en `~/.codex/config.toml` |

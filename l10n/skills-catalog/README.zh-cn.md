@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./skills-catalog/README.md
 - Branch: main
-- Commit: 7223dbeeacdccf5b6421b6528cf4600465ec87e8
+- Commit: ae37c2da4f3d5b3bb87f2ed3c61dbede9f835cbf
 -->
 
 # 技能目录
@@ -22,7 +22,7 @@ Source English Markdown:
 <!-- BEGIN SKILLS -->
 ### MATLAB 核心 ([`matlab-core`](../../skills-catalog/matlab-core/))
 
-创建、调试、审查和管理 MATLAB&reg; 代码及安装
+使用 MATLAB&reg; MCP Server 管理安装、阅读文档以及审查和调试代码
 
 | 技能 | 教给智能体的内容 |
 |-------|---------------------------|
@@ -101,7 +101,7 @@ Source English Markdown:
 
 ### AI 和统计 ([`ai-and-statistics`](../../skills-catalog/ai-and-statistics/))
 
-支持 Curve Fitting Toolbox&trade;、Deep Learning Toolbox&trade;、Embedded Coder&trade;、Fixed-Point Designer&trade;、MATLAB Coder&trade;、MATLAB Compiler SDK&trade;、MATLAB Report Generator&trade;、Optimization Toolbox&trade;、Parallel Computing Toolbox&trade;、Statistics and Machine Learning Toolbox&trade;、Deep Learning Toolbox Converter for ONNX Model Format&trade;、Deep Learning Toolbox Converter for PyTorch Models&trade; 和 Deep Learning Toolbox Converter for TensorFlow Models&trade;
+支持 Curve Fitting Toolbox&trade;、Deep Learning Toolbox&trade;、Embedded Coder&trade;、Fixed-Point Designer&trade;、MATLAB Coder&trade;、Statistics and Machine Learning Toolbox&trade;、Deep Learning Toolbox Converter for ONNX Model Format&trade;、Deep Learning Toolbox Converter for PyTorch Models&trade; 和 Deep Learning Toolbox Converter for TensorFlow Models&trade;
 
 | 技能 | 教给智能体的内容 |
 |-------|---------------------------|
@@ -142,7 +142,7 @@ Source English Markdown:
 
 ### 代码生成 ([`code-generation`](../../skills-catalog/code-generation/))
 
-支持 Embedded Coder、Fixed-Point Designer、GPU Coder&trade;、MATLAB Coder、MATLAB Test&trade;、Parallel Computing Toolbox 和 MATLAB Coder Support Package for PyTorch and LiteRT Models&trade;
+支持 Embedded Coder、Fixed-Point Designer、GPU Coder&trade;、MATLAB Coder、MATLAB Test&trade; 和 MATLAB Coder Support Package for PyTorch and LiteRT Models&trade;
 
 | 技能 | 教给智能体的内容 |
 |-------|---------------------------|
@@ -154,13 +154,15 @@ Source English Markdown:
 
 ### 计算生物学 ([`computational-biology`](../../skills-catalog/computational-biology/))
 
-支持 SimBiology&trade; 和 Statistics and Machine Learning Toolbox
+支持 Bioinformatics Toolbox&trade; 和 SimBiology&trade;
 
 | 技能 | 教给智能体的内容 |
 |-------|---------------------------|
+| `matlab-analyze-bioinformatics-data` | 使用 Bioinformatics Toolbox 分析生物信息学数据。 |
+| `matlab-build-biopipeline` | 创建、运行和调试数据处理流水线和生物流程设计器。 |
 | `simbiology-build-model` | 从头构建 SimBiology 模型、修改现有模型并生成图表布局。 |
 | `simbiology-fit-model` | 将 SimBiology 模型参数拟合到数据。 |
-| `simbiology-simulate-model` | 运行仿真、扫描参数、探索假设场景，并对 SimBiology 模型执行灵敏度分析。 |
+| `simbiology-simulate-model` | 运行仿真、扫描参数、探索给药场景，并对 SimBiology 模型执行灵敏度分析。 |
 
 ### 计算金融 ([`computational-finance`](../../skills-catalog/computational-finance/))
 
@@ -203,7 +205,7 @@ Source English Markdown:
 
 ### 数学和优化 ([`math-and-optimization`](../../skills-catalog/math-and-optimization/))
 
-支持 Optimization Toolbox、Partial Differential Equation Toolbox&trade; 和 Symbolic Math Toolbox&trade;
+支持 Optimization Toolbox&trade;、Partial Differential Equation Toolbox&trade; 和 Symbolic Math Toolbox&trade;
 
 | 技能 | 教给智能体的内容 |
 |-------|---------------------------|
@@ -213,7 +215,7 @@ Source English Markdown:
 
 ### 并行计算 ([`parallel-computing`](../../skills-catalog/parallel-computing/))
 
-支持 Parallel Computing Toolbox 和 MATLAB Parallel Server&trade;
+支持 Parallel Computing Toolbox&trade; 和 MATLAB Parallel Server&trade;
 
 | 技能 | 教给智能体的内容 |
 |-------|---------------------------|
@@ -234,10 +236,11 @@ Source English Markdown:
 | `matlab-design-scenario` | 设计、仿真和分析包含地形、建筑物和参与者的 3D 地理场景。 |
 | `matlab-import-tracking-data` | 将原始跟踪数据 (CSV、XLSX、TXT 或 MATLAB 表) 导入 Sensor Fusion and Tracking Toolbox 使用的 objectDetection 数组和 objectTrack 数组。 |
 | `matlab-simulate-radar-detections` | 为监视和跟踪雷达场景仿真统计雷达探测。 |
+| `matlab-troubleshoot-ti-mmwave-radar-setup` | 诊断 Texas Instruments&reg; mmWave 雷达和 DCA1000 的设置和连接故障。 |
 
 ### 报告和数据库访问 ([`reporting-and-database-access`](../../skills-catalog/reporting-and-database-access/))
 
-支持 Database Toolbox&trade;、MATLAB Report Generator、Parallel Computing Toolbox 和 Simulink Report Generator&trade;
+支持 Database Toolbox&trade;、MATLAB Report Generator&trade; 和 Simulink Report Generator&trade;
 
 | 技能 | 教给智能体的内容 |
 |-------|---------------------------|
@@ -320,6 +323,7 @@ Source English Markdown:
 | `matlab-discover-hardware` | 通过辅助函数发现、检查和设置 MATLAB 支持的硬件设备。 |
 | `matlab-enhance-camera-image` | 诊断并增强通过 Image Acquisition Toolbox 连接的摄像头的图像质量。 |
 | `matlab-find-pi-assets` | 使用 piclient 和 afclient 查找和查询 PI Data Archive 标签和 Asset Framework 元素。 |
+| `matlab-guide-hardware-wiring` | 为连接到 MATLAB 的硬件板提供接线指导和电路调试。 |
 | `matlab-import-export-vehicle-data` | 从日志文件 (ASC、BLF、MDF、DAT、TXT) 导入、解码和导出车辆网络数据，正确处理多态返回类型、CAN/CAN FD/LIN 解码流水线和 MDF/BLF 写入工作流。 |
 | `matlab-modernize-daq` | 将旧版基于会话的 Data Acquisition Toolbox 代码迁移到现代 DataAcquisition 接口。 |
 | `matlab-use-cameras` | 使用 Image Acquisition Toolbox videoinput 接口连接摄像头并采集图像。 |

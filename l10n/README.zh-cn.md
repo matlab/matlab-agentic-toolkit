@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./README.md
 - Branch: main
-- Commit: 7223dbeeacdccf5b6421b6528cf4600465ec87e8
+- Commit: 4c441ae109a43f20180c1ada499245afc9161474
 -->
 
 # MATLAB Agentic Toolkit
@@ -47,17 +47,23 @@ MATLAB&reg; Agentic Toolkit 允许您通过为 AI 智能体提供高效使用 MA
 
 ### 使用命令行安装 MATLAB Agentic Toolkit
 
-如果您使用的是 Claude Code、GitHub Copilot CLI、Visual Studio&reg; Code 中的 GitHub Copilot 或 OpenAI Codex，您可以使用 Agentic Toolkit Installer 在操作系统命令行中同时设置 MATLAB Agentic Toolkit、Simulink Agentic Toolkit 和 MATLAB MCP Server。有关详细信息，请参阅 [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer)。您还可以参考此仓库来自定义配置或离线安装这些工具包。
+对于 Claude Code、GitHub Copilot CLI、Visual Studio&reg; Code 中的 GitHub Copilot 或 OpenAI Codex，请使用 Agentic Toolkit Installer 在操作系统命令行中一并安装 MATLAB Agentic Toolkit、Simulink Agentic Toolkit 和 MATLAB MCP Server。建议上述 AI 智能体的用户使用此安装程序；对于 Simulink Agentic Toolkit，则必须使用该安装程序。它会替换任何已安装的智能体工具包和 MATLAB MCP Server。如果您将 Simulink Agentic Toolkit 与此安装程序不支持的智能体配合使用，请参阅 [Manual Coding Agent Setup](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Manual-Coding-Agent-Setup.md)。
+
+有关详细信息 (包括自定义配置或离线安装这些工具包的文档)，请参阅 [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer)。
 
 ### 使用 MATLAB 安装 MATLAB Agentic Toolkit
 
-您也可以直接在 MATLAB 中安装 MATLAB Agentic Toolkit。
+您也可以使用 MATLAB 安装程序附加功能直接在 MATLAB 中安装 MATLAB Agentic Toolkit 和 MATLAB MCP Server。该附加功能不会安装 Simulink Agentic Toolkit。
+
+如果您使用以下 AI 智能体，请使用 MATLAB 安装程序附加功能：
+- Gemini CLI 或 Amp。
+- 不受支持但会在 `~/.agents/skills/` 中查找技能的 AI 智能体。在附加功能中选择 Codex 以将技能安装到 `~.agents/skills/` 文件夹中，然后按照 [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-core-server) GitHub 仓库中的说明手动配置 MATLAB MCP Server。
 
 > 注意：有关从本地文件安装、在离线环境中安装、此工具包的配置设置选项、平台特定说明、验证步骤、故障排除以及不使用安装程序的手动设置的说明，请参阅[配置和故障排除](Configuration_and_Troubleshooting.zh-cn.md)。如果您已安装 MCP 服务器且只需要添加技能，请参阅[仅添加技能](Configuration_and_Troubleshooting.zh-cn.md#adding-skills-only)。
 
 要在 MATLAB 中安装该工具包，请按照以下步骤操作。
 
-1. 要下载 Agentic Toolkit 安装程序包，请点击 [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx)。
+1. 要下载安装程序附加功能，请点击 [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx)。
 2. 使用 MATLAB 打开下载的文件以安装安装程序附加功能。
 3. 在 MATLAB 中运行以下命令。
 
@@ -84,7 +90,7 @@ shareMATLABSession()
 ```
 
 ### 使用 MCP 工具运行和测试 MATLAB 代码
-安装 MATLAB Agentic Toolkit 后，您的智能体可以使用 MATLAB MCP Server 提供的以下工具。
+安装 MATLAB Agentic Toolkit 后，您的智能体可以使用以下工具。
 
 | 您可以要求智能体执行的任务 | 智能体使用的工具 |
 |------|------------------------|
@@ -93,6 +99,8 @@ shareMATLABSession()
 | 通过 `runtests` 运行测试并获取结构化结果 | `run_matlab_test_file`|
 | 使用代码分析器进行静态代码分析 | `check_matlab_code` |
 | 列出已安装的 MATLAB 版本和工具箱 | `detect_matlab_toolboxes` |
+| 读取 MATLAB 桌面中的编辑器文档、未保存的编辑、所选内容、面板和布局 (R2025a+) | `read_matlab_desktop` |
+| 打开、编辑、保存和关闭编辑器文档，并排列 MATLAB 桌面面板和布局 (R2025a+) | `control_matlab_desktop` |
 
 服务器还提供两个 MCP 资源：`matlab_coding_guidelines` (编码标准) 和 `plain_text_live_code_guidelines` (实时脚本格式规则)。这些资源提供了智能体可以按需读取的参考信息。
 
@@ -104,7 +112,7 @@ shareMATLABSession()
 
 | 技能组 | 描述 |
 |-------------|-------------|
-| [**MATLAB 核心**](skills-catalog/README.zh-cn.md#matlab-核心-matlab-core) | 创建、调试、审查和管理 MATLAB 代码及安装 |
+| [**MATLAB 核心**](skills-catalog/README.zh-cn.md#matlab-核心-matlab-core) | 使用 MATLAB MCP Server 管理安装、阅读文档以及审查和调试代码 |
 | [**MATLAB App 构建**](skills-catalog/README.zh-cn.md#matlab-app-构建-matlab-app-building) | 使用 UI 组件、布局、回调和 Web 集成以编程方式构建 MATLAB 应用程序 |
 | [**MATLAB 数据导入和分析**](skills-catalog/README.zh-cn.md#matlab-数据导入和分析-matlab-data-import-and-analysis) | 使用表、timetable、筛选、聚合和时间序列操作在 MATLAB 中导入、导出和分析数据 |
 | [**MATLAB 外部语言接口**](skills-catalog/README.zh-cn.md#matlab-外部语言接口-matlab-external-language-interfaces) | 从 MATLAB 调用 Python&reg; 库、配置 Java&reg; Runtime Environment (JRE&trade;) 并将 MEX 文件升级到 interleaved complex API |
@@ -116,18 +124,18 @@ shareMATLABSession()
 | 技能组 | 支持的产品 |
 |-------------|--------------------|
 | [**航空航天**](skills-catalog/README.zh-cn.md#航空航天-aerospace) | Aerospace Toolbox&trade; |
-| [**AI 和统计**](skills-catalog/README.zh-cn.md#ai-和统计-ai-and-statistics) | Curve Fitting Toolbox&trade;、Deep Learning Toolbox&trade;、Embedded Coder&trade;、Fixed-Point Designer&trade;、MATLAB Coder&trade;、MATLAB Compiler SDK&trade;、MATLAB Report Generator&trade;、Optimization Toolbox&trade;、Parallel Computing Toolbox&trade;、Statistics and Machine Learning Toolbox&trade;、Deep Learning Toolbox Converter for ONNX Model Format&trade;、Deep Learning Toolbox Converter for PyTorch Models&trade; 和 Deep Learning Toolbox Converter for TensorFlow Models&trade; |
+| [**AI 和统计**](skills-catalog/README.zh-cn.md#ai-和统计-ai-and-statistics) | Curve Fitting Toolbox&trade;、Deep Learning Toolbox&trade;、Embedded Coder&trade;、Fixed-Point Designer&trade;、MATLAB Coder&trade;、Statistics and Machine Learning Toolbox&trade;、Deep Learning Toolbox Converter for ONNX Model Format&trade;、Deep Learning Toolbox Converter for PyTorch Models&trade; 和 Deep Learning Toolbox Converter for TensorFlow Models&trade; |
 | [**汽车**](skills-catalog/README.zh-cn.md#汽车-automotive) | Automated Driving Toolbox&trade;、Computer Vision Toolbox&trade;、RoadRunner、RoadRunner Scenario、RoadRunner Scene Builder、Sensor Fusion and Tracking Toolbox&trade;、Vehicle Dynamics Blockset&trade;、Extended Tire Features for Vehicle Dynamics Blockset&trade;、Automated Driving Toolbox Interface for Eclipse SUMO Traffic Simulator&trade; 和 Scenario Builder for Automated Driving Toolbox&trade; |
 | [**云解决方案**](skills-catalog/README.zh-cn.md#云解决方案-cloud-solutions) | MATLAB Drive&trade; |
-| [**代码生成**](skills-catalog/README.zh-cn.md#代码生成-code-generation) | Embedded Coder、Fixed-Point Designer、GPU Coder&trade;、MATLAB Coder、MATLAB Test&trade;、Parallel Computing Toolbox 和 MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; |
-| [**计算生物学**](skills-catalog/README.zh-cn.md#计算生物学-computational-biology) | SimBiology&trade; 和 Statistics and Machine Learning Toolbox |
+| [**代码生成**](skills-catalog/README.zh-cn.md#代码生成-code-generation) | Embedded Coder、Fixed-Point Designer、GPU Coder&trade;、MATLAB Coder、MATLAB Test&trade; 和 MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; |
+| [**计算生物学**](skills-catalog/README.zh-cn.md#计算生物学-computational-biology) | Bioinformatics Toolbox&trade; 和 SimBiology&trade; |
 | [**计算金融**](skills-catalog/README.zh-cn.md#计算金融-computational-finance) | Datafeed Toolbox&trade;、Econometrics Toolbox&trade;、Financial Instruments Toolbox&trade;、Financial Toolbox&trade; 和 Spreadsheet Link&trade; |
 | [**控制系统**](skills-catalog/README.zh-cn.md#控制系统-control-systems) | Control System Toolbox&trade;、Predictive Maintenance Toolbox&trade;、Signal Processing Toolbox&trade;、Statistics and Machine Learning Toolbox 和 System Identification Toolbox&trade; |
 | [**图像处理和计算机视觉**](skills-catalog/README.zh-cn.md#图像处理和计算机视觉-image-processing-and-computer-vision) | Computer Vision Toolbox、Deep Learning Toolbox、Image Processing Toolbox&trade;、Lidar Toolbox&trade;、Medical Imaging Toolbox&trade;、Optical Design and Simulation Library for Image Processing Toolbox&trade; 和 Visual Inspection Toolbox&trade; |
-| [**数学和优化**](skills-catalog/README.zh-cn.md#数学和优化-math-and-optimization) | Optimization Toolbox、Partial Differential Equation Toolbox&trade; 和 Symbolic Math Toolbox&trade; |
-| [**并行计算**](skills-catalog/README.zh-cn.md#并行计算-parallel-computing) | Parallel Computing Toolbox 和 MATLAB Parallel Server&trade; |
+| [**数学和优化**](skills-catalog/README.zh-cn.md#数学和优化-math-and-optimization) | Optimization Toolbox&trade;、Partial Differential Equation Toolbox&trade; 和 Symbolic Math Toolbox&trade; |
+| [**并行计算**](skills-catalog/README.zh-cn.md#并行计算-parallel-computing) | Parallel Computing Toolbox&trade; 和 MATLAB Parallel Server&trade; |
 | [**雷达**](skills-catalog/README.zh-cn.md#雷达-radar) | Mapping Toolbox&trade;、Phased Array System Toolbox&trade;、Radar Toolbox&trade;、Sensor Fusion and Tracking Toolbox、Signal Processing Toolbox 和 3D Scenarios |
-| [**报告和数据库访问**](skills-catalog/README.zh-cn.md#报告和数据库访问-reporting-and-database-access) | Database Toolbox&trade;、MATLAB Report Generator、Parallel Computing Toolbox 和 Simulink Report Generator&trade; |
+| [**报告和数据库访问**](skills-catalog/README.zh-cn.md#报告和数据库访问-reporting-and-database-access) | Database Toolbox&trade;、MATLAB Report Generator&trade; 和 Simulink Report Generator&trade; |
 | [**射频和混合信号**](skills-catalog/README.zh-cn.md#射频和混合信号-rf-and-mixed-signal) | Antenna Toolbox&trade;、Mixed-Signal Blockset&trade;、RF Blockset&trade;、RF PCB Toolbox&trade;、RF Toolbox&trade;、SerDes Toolbox&trade;、Signal Integrity Toolbox、Signal Processing Toolbox 和 Statistics and Machine Learning Toolbox |
 | [**机器人和自主系统**](skills-catalog/README.zh-cn.md#机器人和自主系统-robotics-and-autonomous-systems) | Navigation Toolbox&trade;、UAV Toolbox&trade; 和 Robotics System Toolbox&trade; |
 | [**信号处理**](skills-catalog/README.zh-cn.md#信号处理-signal-processing) | Audio Toolbox&trade;、DSP HDL Toolbox&trade;、DSP System Toolbox&trade;、Fixed-Point Designer、HDL Coder&trade;、Signal Processing Toolbox 和 Wavelet Toolbox&trade; |

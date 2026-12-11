@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./Configuration_and_Troubleshooting.md
 - Branch: main
-- Commit: 8c559914c661fb7395d7bf9b4c8cecf55739080b
+- Commit: b6e34776c357041231f720841e5f12ba6a238e7f
 -->
 
 # 構成とトラブルシューティング
@@ -37,11 +37,23 @@ Source English Markdown:
 |----------|----------------|
 | MCP サーバー バイナリ | [MATLAB MCP Server latest release](https://github.com/matlab/matlab-mcp-server/releases/latest) — お使いのプラットフォーム用のバイナリ (例: `matlab-mcp-server-macos-arm64`、`matlab-mcp-server-windows-x64.exe`) をダウンロードします。 |
 | MCP サーバー ツールボックス | [MATLAB MCP Server latest release](https://github.com/matlab/matlab-mcp-server/releases/latest) — `MATLABMCPServerToolbox.mltbx` をダウンロードします。 |
-| Agentic Toolkit インストーラー パッケージ | [Simulink Agentic Toolkit SATK-2026.11.b release](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b) — `agenticToolkitInstaller.mltbx` をダウンロードします。 |
 | MATLAB Agentic Toolkit | [GitHub](https://github.com/matlab/matlab-agentic-toolkit) からクローンまたはダウンロードします。 |
-| Simulink Agentic Toolkit | [GitHub](https://github.com/matlab/simulink-agentic-toolkit) からクローンまたはダウンロードします。Simulink Agentic Toolkit をインストールする場合にのみ必要です。|
+| Simulink Agentic Toolkit (オプション) | [GitHub](https://github.com/matlab/simulink-agentic-toolkit) からクローンまたはダウンロードします。 |
 
-これらのコンポーネントをダウンロードした後、MATLAB で `agenticToolkitInstaller.mltbx` を開いてインストーラー アドオンをインストールします。
+### Agentic Toolkit Installer を使用したオフライン インストール
+
+インターネットに接続されたコンピューターで、[リリース ページ](https://github.com/matlab/agentic-toolkit-installer/releases/latest)からお使いのプラットフォーム用の最新の Agentic Toolkit Installer バイナリをダウンロードし、対象のマシンまたは共有場所に転送します。
+
+`type: filesystem` でローカル ファイルを指す `proxy.yaml` ファイルを作成します。詳細については、[Configure Proxies and Mirrors](https://github.com/matlab/agentic-toolkit-installer#configure-proxies-and-mirrors) を参照してください。Simulink Agentic Toolkit が必要な場合は、このインストーラーを使用してください。
+
+### MATLAB からのオフライン インストール
+
+インターネットに接続されたコンピューターで、[Simulink Agentic Toolkit SATK-2026.11.b のリリース ページ](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b)から `agenticToolkitInstaller.mltbx` をダウンロードし、対象のマシンまたは共有場所に転送します。
+
+MATLAB で `agenticToolkitInstaller.mltbx` を開いてインストーラー アドオンをインストールします。
+
+> メモ: インストーラー アドオンを使用してインストールできるのは、MATLAB Agentic Toolkit と MATLAB MCP Server のみです。Simulink Agentic Toolkit も必要な場合は、Agentic Toolkit Installer を使用してください。
+
 MATLAB のコマンド ウィンドウで、以下の名前と値の引数を指定して `setupAgenticToolkit` コマンドを実行します。
 
 | 引数 | 値 |
@@ -49,7 +61,6 @@ MATLAB のコマンド ウィンドウで、以下の名前と値の引数を指
 | `MCPServerLocation` | ダウンロードした MCP サーバー バイナリへのパス |
 | `MCPToolboxLocation` | ダウンロードした MATLAB ツールボックス (`.mltbx`) へのパス |
 | `MATLABAgenticToolkitLocation` | MATLAB Agentic Toolkit リポジトリ クローンへのパス |
-| `SimulinkAgenticToolkitLocation` | Simulink Agentic Toolkit リポジトリ クローンへのパス |
 
 インストーラーは、ローカルで提供されないコンポーネントをダウンロードします。インターネット アクセスを禁止し、コンポーネントが利用できない場合にエラーを報告するには、`Offline=true` を設定します。たとえば、ローカル ファイルから MATLAB Agentic Toolkit をインストールするには次のコマンドを使用します。
 
@@ -101,20 +112,19 @@ setupAgenticToolkit("configure", DisableTelemetry=true)
 <a id="adding-skills-only"></a>
 ## スキルのみの追加
 
-MATLAB MCP Server が既にある場合は、スキルのみが必要です。スキルは `skills-catalog/` の下のフォルダー (スキル グループと呼ばれる) にまとめられています。`matlab-core` スキル グループはインストールする必要があります。追加のドメインの専門知識のために、他の特定のスキル グループを個別にインストールできます。エージェントがスキルを確実にトリガーできるように、必要なスキルのみをインストールしてください。ワークフローで特定のスキルを確実に読み込むには、その名前を使用して手動でスキルをトリガーすることもできます。
+MATLAB MCP Server が既にある場合は、スキルのみが必要です。スキルは `skills-catalog/` の下のフォルダー (スキル グループと呼ばれる) にまとめられています。必要なスキル グループをインストールします。たとえば、MATLAB コードとインストールの作成、デバッグ、レビュー、管理を行うには `matlab-core` をインストールし、ドメインの専門知識のためには他の特定のスキル グループを追加します。エージェントがスキルを確実にトリガーできるように、必要なスキルのみをインストールしてください。ワークフローで特定のスキルを確実に読み込むには、その名前を使用して手動でスキルをトリガーすることもできます。
 
 スキル グループとスキルの詳細については、[`skills-catalog/` README](skills-catalog/README.ja.md) を参照してください。
 
 ### Claude Code
 
-各スキル グループは Claude Code プラグインとして提供されます。スキル グループを追加するには、最初にマーケットプレイスを追加してから、`matlab-core` スキル グループをインストールします。
+各スキル グループは Claude Code プラグインとして提供されます。スキル グループを追加するには、最初にマーケットプレイスを追加します。
 
 ```bash
 claude plugin marketplace add "https://github.com/matlab/matlab-agentic-toolkit"
-claude plugin install matlab-core@matlab-agentic-toolkit
 ```
 
-`matlab-core` スキル グループをインストールした後、グループのディレクトリ名を使用して同じパターンで特定のスキル グループをインストールします。
+マーケットプレイスを追加した後、グループのディレクトリ名を使用して特定のスキル グループをインストールします。
 
 ```bash
 claude plugin install <group-name>@matlab-agentic-toolkit
@@ -244,7 +254,7 @@ cp /path/to/matlab-agentic-toolkit/templates/vscode-mcp.json .vscode/mcp.json
 | セットアップで MATLAB が見つからない | 標準以外のインストール場所 | プロンプトが表示されたらパスを指定します。 |
 | MCP サーバーのダウンロードに失敗する | ネットワーク/プロキシ/ファイアウォール | [GitHub のリリース](https://github.com/matlab/matlab-mcp-core-server/releases) から手動でダウンロードし、`~/.matlab/agentic-toolkits/bin/` に格納してセットアップを再実行します。 |
 | macOS が MCP サーバー バイナリをブロックする | Gatekeeper の隔離 | セットアップが自動的に処理します。まだブロックされている場合 (MDM)、[システム設定] > [プライバシーとセキュリティ] > [このまま許可] に進みます。 |
-| エージェントが MATLAB スキルを一覧表示しない | プラグインがインストールされていない、またはスキルがリンクされていない | セットアップを再実行します。Claude Code の場合は `claude plugin install matlab-core@matlab-agentic-toolkit` を試します。 |
+| エージェントが MATLAB スキルを一覧表示しない | プラグインがインストールされていない、またはスキルがリンクされていない | セットアップを再実行します。Claude Code の場合は `claude plugin install <group-name>@matlab-agentic-toolkit` を試します。 |
 | MCP ツールが接続に失敗する | MCP サーバー バイナリがないか、構成のパスが間違っている | セットアップを再実行して構成を再生成します。`~/.matlab/agentic-toolkits/bin/matlab-mcp-server --version` でバイナリの存在を確認します。|
 | `evaluate_matlab_code` がエラーを返す | `--matlab-root` のパスが間違っている、ライセンスの問題、または MATLAB の起動失敗 | `<matlab-root>/bin/matlab -nodesktop -r "disp('ok'),quit"` で MATLAB を起動できることを確認します。ライセンスの状態を確認します。セットアップを再実行して MATLAB ルート パスを修正します。 |
 | Codex のツール呼び出しがタイムアウトする | 既定のツール タイムアウトが MATLAB には短すぎる | `~/.codex/config.toml` の `[mcp_servers.matlab]` に `tool_timeout_sec = 600` (またはそれ以上) を追加します。 |
