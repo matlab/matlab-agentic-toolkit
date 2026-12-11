@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./Configuration_and_Troubleshooting.md
 - Branch: main
-- Commit: 8c559914c661fb7395d7bf9b4c8cecf55739080b
+- Commit: b6e34776c357041231f720841e5f12ba6a238e7f
 -->
 
 # 配置和故障排除
@@ -37,11 +37,23 @@ Source English Markdown:
 |----------|----------------|
 | MCP 服务器二进制文件 | [MATLAB MCP Server latest release](https://github.com/matlab/matlab-mcp-server/releases/latest) — 下载适用于您平台的二进制文件 (例如 `matlab-mcp-server-macos-arm64`、`matlab-mcp-server-windows-x64.exe`)。 |
 | MCP 服务器工具箱 | [MATLAB MCP Server latest release](https://github.com/matlab/matlab-mcp-server/releases/latest) — 下载 `MATLABMCPServerToolbox.mltbx`。 |
-| Agentic Toolkit 安装程序包 | [Simulink Agentic Toolkit SATK-2026.11.b release](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b) — 下载 `agenticToolkitInstaller.mltbx`。 |
 | MATLAB Agentic Toolkit | 从 [GitHub](https://github.com/matlab/matlab-agentic-toolkit) 克隆或下载。 |
-| Simulink Agentic Toolkit | 从 [GitHub](https://github.com/matlab/simulink-agentic-toolkit) 克隆或下载。仅在安装 Simulink Agentic Toolkit 时才需要。|
+| Simulink Agentic Toolkit (可选) | 从 [GitHub](https://github.com/matlab/simulink-agentic-toolkit) 克隆或下载。 |
 
-下载这些工件后，在 MATLAB 中打开 `agenticToolkitInstaller.mltbx` 以安装附加功能。
+### 使用 Agentic Toolkit Installer 进行离线安装
+
+在有互联网访问权限的计算机上，从 [Releases 页面](https://github.com/matlab/agentic-toolkit-installer/releases/latest)下载适用于您平台的最新 Agentic Toolkit Installer 二进制文件，然后将其传输到目标计算机或共享位置。
+
+创建一个 `proxy.yaml` 文件，使用 `type: filesystem` 指向本地文件。有关详细信息，请参阅 [Configure Proxies and Mirrors](https://github.com/matlab/agentic-toolkit-installer#configure-proxies-and-mirrors)。如果您需要安装 Simulink Agentic Toolkit，请使用此安装程序。
+
+### 使用 MATLAB 进行离线安装
+
+在有互联网访问权限的计算机上，从 [Simulink Agentic Toolkit SATK-2026.11.b 发布页面](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b)下载 `agenticToolkitInstaller.mltbx`，然后将其传输到目标计算机或共享位置。
+
+在 MATLAB 中打开 `agenticToolkitInstaller.mltbx` 以安装安装程序附加功能。
+
+> 注意: 使用安装程序附加功能只能安装 MATLAB Agentic Toolkit 和 MATLAB MCP Server。如果您还需要 Simulink Agentic Toolkit，请使用 Agentic Toolkit Installer。
+
 在 MATLAB 中，使用以下名称-值参量在命令行窗口中运行 `setupAgenticToolkit` 命令。
 
 | 参量 | 值 |
@@ -49,7 +61,6 @@ Source English Markdown:
 | `MCPServerLocation` | MCP 服务器二进制文件的下载路径 |
 | `MCPToolboxLocation` | MATLAB 工具箱 (`.mltbx`) 的下载路径 |
 | `MATLABAgenticToolkitLocation` | MATLAB Agentic Toolkit 存储库的克隆路径 |
-| `SimulinkAgenticToolkitLocation` | Simulink Agentic Toolkit 存储库的克隆路径 |
 
 安装程序会下载您未在本地提供的工件。要阻止互联网访问并在工件不可用时报告错误，请设置 `Offline=true`。例如，使用以下命令从本地文件安装 MATLAB Agentic Toolkit。
 
@@ -101,20 +112,19 @@ setupAgenticToolkit("configure", DisableTelemetry=true)
 <a id="adding-skills-only"></a>
 ## 仅添加技能
 
-如果您已有 MATLAB MCP Server，则只需要技能。技能存放在 `skills-catalog/` 下的文件夹中，称为技能组。您必须安装 `matlab-core` 技能组。要获取额外的领域专业知识，您可以单独安装其他特定技能组。仅安装您需要的技能，以便智能体可靠地触发这些技能。要确保在您的工作流中加载特定技能，您也可以使用其名称手动触发该技能。
+如果您已安装 MATLAB MCP Server，则只需安装技能。技能按文件夹组织在 `skills-catalog/` 目录下，这些文件夹称为技能组。请按需安装技能组。例如，安装 `matlab-core` 以创建、调试、审查和管理 MATLAB 代码及安装，并添加其他特定技能组以获取领域专业知识。仅安装实际需要的技能，以便智能体能够可靠地触发这些技能。为确保在工作流中加载特定技能，您也可以通过技能名称手动触发该技能。
 
 有关技能组和技能的详情，请参阅 [`skills-catalog/` README](skills-catalog/README.zh-cn.md)。
 
 ### Claude Code
 
-每个技能组都作为 Claude Code 插件提供。要添加技能组，请先添加市场，然后安装 `matlab-core` 技能组。
+每个技能组都作为 Claude Code 插件提供。要添加技能组，请先添加市场。
 
 ```bash
 claude plugin marketplace add "https://github.com/matlab/matlab-agentic-toolkit"
-claude plugin install matlab-core@matlab-agentic-toolkit
 ```
 
-安装 `matlab-core` 技能组后，使用相同的模式和该技能组的目录名来安装特定的技能组。
+添加市场后，使用该技能组的目录名来安装特定的技能组。
 
 ```bash
 claude plugin install <group-name>@matlab-agentic-toolkit
@@ -244,7 +254,7 @@ cp /path/to/matlab-agentic-toolkit/templates/vscode-mcp.json .vscode/mcp.json
 | 设置无法找到 MATLAB | 非标准安装位置 | 在提示时提供路径 |
 | MCP 服务器下载失败 | 网络/代理/防火墙 | 从 [GitHub releases](https://github.com/matlab/matlab-mcp-core-server/releases) 手动下载，放置在 `~/.matlab/agentic-toolkits/bin/` 中，重新运行设置 |
 | macOS 阻止 MCP 服务器二进制文件 | Gatekeeper 隔离 | 设置会自动处理此问题。如果仍被阻止 (MDM)，请转到 "系统设置" > "隐私与安全性" > "仍要允许" |
-| 智能体未列出 MATLAB 技能 | 插件未安装或技能未链接 | 重新运行设置; 对于 Claude Code，请尝试 `claude plugin install matlab-core@matlab-agentic-toolkit` |
+| 智能体未列出 MATLAB 技能 | 插件未安装或技能未链接 | 重新运行设置; 对于 Claude Code，请尝试 `claude plugin install <group-name>@matlab-agentic-toolkit` |
 | MCP 工具无法连接 | MCP 服务器二进制文件缺失或配置中路径错误 | 重新运行设置以重新生成配置。验证二进制文件是否存在: `~/.matlab/agentic-toolkits/bin/matlab-mcp-server --version` |
 | `evaluate_matlab_code` 返回错误 | `--matlab-root` 路径错误、许可证问题或 MATLAB 启动失败 | 验证 MATLAB 能否启动: `<matlab-root>/bin/matlab -nodesktop -r "disp('ok'),quit"`。检查许可证状态。重新运行设置以更正 MATLAB 根路径 |
 | Codex 工具调用超时 | 默认工具超时对于 MATLAB 太短 | 在 `~/.codex/config.toml` 的 `[mcp_servers.matlab]` 中添加 `tool_timeout_sec = 600` (或更高) |

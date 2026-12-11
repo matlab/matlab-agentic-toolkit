@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./Configuration_and_Troubleshooting.md
 - Branch: main
-- Commit: 8c559914c661fb7395d7bf9b4c8cecf55739080b
+- Commit: b6e34776c357041231f720841e5f12ba6a238e7f
 -->
 
 # 구성 및 문제 해결
@@ -37,11 +37,23 @@ Source English Markdown:
 |----------|----------------|
 | MCP Server 바이너리 | [MATLAB MCP Server latest release](https://github.com/matlab/matlab-mcp-server/releases/latest) — 사용 중인 플랫폼에 맞는 바이너리를 다운로드하십시오 (예: `matlab-mcp-server-macos-arm64`, `matlab-mcp-server-windows-x64.exe`). |
 | MCP Server Toolbox | [MATLAB MCP Server latest release](https://github.com/matlab/matlab-mcp-server/releases/latest) — `MATLABMCPServerToolbox.mltbx`를 다운로드하십시오. |
-| Agentic Toolkit 인스톨러 패키지 | [Simulink Agentic Toolkit SATK-2026.11.b release](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b) — `agenticToolkitInstaller.mltbx`를 다운로드하십시오. |
 | MATLAB Agentic Toolkit | [GitHub](https://github.com/matlab/matlab-agentic-toolkit)에서 복제하거나 다운로드하십시오. |
-| Simulink Agentic Toolkit | [GitHub](https://github.com/matlab/simulink-agentic-toolkit)에서 복제하거나 다운로드하십시오. Simulink Agentic Toolkit을 설치할 때만 필요합니다.|
+| Simulink Agentic Toolkit(선택 사항) | [GitHub](https://github.com/matlab/simulink-agentic-toolkit)에서 복제하거나 다운로드하십시오. |
 
-이러한 아티팩트를 다운로드한 후, MATLAB에서 `agenticToolkitInstaller.mltbx`를 열어 인스톨러 애드온을 설치하십시오.
+### Agentic Toolkit 인스톨러를 사용하여 오프라인으로 설치
+
+인터넷에 액세스 가능한 컴퓨터에서 [릴리스 페이지](https://github.com/matlab/agentic-toolkit-installer/releases/latest)로부터 사용 중인 플랫폼에 맞는 최신 Agentic Toolkit 인스톨러 바이너리를 다운로드하여 대상 머신이나 공유 위치로 전송하십시오.
+
+`type: filesystem`을 사용하여 로컬 파일을 가리키는 `proxy.yaml` 파일을 생성하십시오. 자세한 내용은 [Configure Proxies and Mirrors](https://github.com/matlab/agentic-toolkit-installer#configure-proxies-and-mirrors)를 참조하십시오. Simulink Agentic Toolkit이 필요한 경우 이 인스톨러를 사용하십시오.
+
+### MATLAB에서 오프라인으로 설치
+
+인터넷에 액세스 가능한 컴퓨터에서 [Simulink Agentic Toolkit SATK-2026.11.b 릴리스 페이지](https://github.com/matlab/simulink-agentic-toolkit/releases/SATK-2026.11.b)로부터 `agenticToolkitInstaller.mltbx`를 다운로드하여 대상 머신이나 공유 위치로 전송하십시오.
+
+MATLAB에서 `agenticToolkitInstaller.mltbx`를 열어 인스톨러 애드온을 설치하십시오.
+
+> 참고: 인스톨러 애드온을 사용하면 MATLAB Agentic Toolkit과 MATLAB MCP Server만 설치할 수 있습니다. Simulink Agentic Toolkit도 필요한 경우에는 Agentic Toolkit 인스톨러를 사용하십시오.
+
 MATLAB에서 명령 창에 다음 이름-값 인수를 지정하여 `setupAgenticToolkit` 명령을 실행하십시오.
 
 | 인수 | 값 |
@@ -49,7 +61,6 @@ MATLAB에서 명령 창에 다음 이름-값 인수를 지정하여 `setupAgenti
 | `MCPServerLocation` | MCP Server 바이너리 다운로드 경로 |
 | `MCPToolboxLocation` | MATLAB 툴박스(`.mltbx`) 다운로드 경로 |
 | `MATLABAgenticToolkitLocation` | MATLAB Agentic Toolkit 리포지토리 복제본 경로 |
-| `SimulinkAgenticToolkitLocation` | Simulink Agentic Toolkit 리포지토리 복제본 경로 |
 
 인스톨러는 로컬로 제공되지 않은 아티팩트를 다운로드합니다. 인터넷 액세스를 차단하고 필요한 아티팩트를 사용할 수 없는 경우 오류를 보고하도록 하려면 `Offline=true`로 설정하십시오. 예를 들어, 로컬 파일에서 MATLAB Agentic Toolkit을 설치하려면 다음 명령을 사용하십시오.
 
@@ -101,20 +112,19 @@ setupAgenticToolkit("configure", DisableTelemetry=true)
 <a id="adding-skills-only"></a>
 ## 스킬만 추가하기
 
-이미 MATLAB MCP Server가 있다면 스킬만 추가하면 됩니다. 스킬은 `skills-catalog/` 아래의 폴더로 구성되어 있으며, 이를 스킬 그룹이라고 합니다. `matlab-core` 스킬 그룹은 반드시 설치해야 합니다. 특정 분야에 대한 전문성을 제공하려면 다른 스킬 그룹을 별도로 설치할 수 있습니다. 에이전트가 스킬을 안정적으로 트리거할 수 있도록 필요한 스킬만 설치하십시오. 워크플로에서 특정 스킬이 로드되도록 하려면, 해당 스킬의 이름을 사용하여 직접 트리거할 수도 있습니다.
+이미 MATLAB MCP Server가 있다면 스킬만 추가하면 됩니다. 스킬은 `skills-catalog/` 아래의 폴더로 구성되어 있으며, 이를 스킬 그룹이라고 합니다. 필요한 스킬 그룹을 설치하십시오. 예를 들어, MATLAB 코드를 생성, 디버그, 검토하고 MATLAB 설치를 관리하려면 `matlab-core`를 설치하고, 특정 분야의 전문 지식이 필요한 경우 해당 분야의 스킬 그룹을 추가로 추가하십시오. 에이전트가 스킬을 안정적으로 트리거할 수 있도록 필요한 스킬만 설치하십시오. 워크플로에서 특정 스킬이 로드되도록 하려면, 해당 스킬의 이름을 사용하여 직접 트리거할 수도 있습니다.
 
 스킬 그룹 및 스킬에 대한 자세한 내용은 [`skills-catalog/` README](skills-catalog/README.ko.md)를 참조하십시오.
 
 ### Claude Code
 
-각 스킬 그룹은 Claude Code 플러그인으로 제공됩니다. 스킬 그룹을 추가하려면, 먼저 마켓플레이스를 추가한 다음 `matlab-core` 스킬 그룹을 설치하십시오.
+각 스킬 그룹은 Claude Code 플러그인으로 제공됩니다. 스킬 그룹을 추가하려면, 먼저 마켓플레이스를 추가하십시오.
 
 ```bash
 claude plugin marketplace add "https://github.com/matlab/matlab-agentic-toolkit"
-claude plugin install matlab-core@matlab-agentic-toolkit
 ```
 
-`matlab-core` 스킬 그룹을 설치한 후에는, 스킬 그룹의 디렉터리 이름을 사용하여 동일한 패턴으로 원하는 스킬 그룹을 설치하십시오.
+마켓플레이스를 추가한 후에는, 스킬 그룹의 디렉터리 이름을 사용하여 원하는 스킬 그룹을 설치하십시오.
 
 ```bash
 claude plugin install <group-name>@matlab-agentic-toolkit
@@ -244,7 +254,7 @@ cp /path/to/matlab-agentic-toolkit/templates/vscode-mcp.json .vscode/mcp.json
 | 설정 절차에서 MATLAB을 찾지 못함 | 표준이 아닌 위치에 설치되어 있음 | 프롬프트가 표시되면 경로를 제공하십시오. |
 | MCP 서버 다운로드 실패 | 네트워크/프록시/방화벽 | [GitHub releases](https://github.com/matlab/matlab-mcp-core-server/releases)에서 수동으로 다운로드한 다음 `~/.matlab/agentic-toolkits/bin/`에 배치하고 설정 절차를 다시 실행하십시오. |
 | macOS가 MCP Server 바이너리를 차단함 | Gatekeeper 격리 | 설정 절차에서 자동으로 처리합니다. 계속 차단되는 경우(MDM), Settings > Privacy & Security > Allow Anyway로 이동하십시오. |
-| 에이전트가 MATLAB 스킬을 나열하지 않음 | 플러그인이 설치되지 않았거나 스킬이 연결되지 않음 | 설정 절차를 다시 실행하십시오. Claude Code의 경우 `claude plugin install matlab-core@matlab-agentic-toolkit`을 시도하십시오. |
+| 에이전트가 MATLAB 스킬을 나열하지 않음 | 플러그인이 설치되지 않았거나 스킬이 연결되지 않음 | 설정 절차를 다시 실행하십시오. Claude Code의 경우 `claude plugin install <group-name>@matlab-agentic-toolkit`을 시도하십시오. |
 | MCP 툴이 연결되지 않음 | MCP Server 바이너리가 없거나 구성에 지정된 경로가 잘못됨 | 구성을 다시 생성하려면 설정 절차를 다시 실행하십시오. 바이너리가 존재하는지 확인하려면 `~/.matlab/agentic-toolkits/bin/matlab-mcp-server --version` 명령을 실행하십시오.|
 | `evaluate_matlab_code`가 오류를 반환함 | 잘못된 `--matlab-root` 경로, 라이선스 문제 또는 MATLAB 시작 실패 | MATLAB이 시작되는지 확인하려면 `<matlab-root>/bin/matlab -nodesktop -r "disp('ok'),quit"` 명령을 실행하십시오. 라이선스 상태를 확인하십시오. MATLAB 루트 경로를 수정하려면 설정 절차를 다시 실행하십시오. |
 | Codex 툴 호출이 시간 초과됨 | 툴의 기본 제한 시간이 MATLAB 작업에 비해 너무 짧음 | `~/.codex/config.toml`의 `[mcp_servers.matlab]`에 `tool_timeout_sec = 600`(또는 그 이상)을 추가하십시오. |

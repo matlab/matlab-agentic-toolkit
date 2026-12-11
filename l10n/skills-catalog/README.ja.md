@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./skills-catalog/README.md
 - Branch: main
-- Commit: 7223dbeeacdccf5b6421b6528cf4600465ec87e8
+- Commit: ae37c2da4f3d5b3bb87f2ed3c61dbede9f835cbf
 -->
 
 # スキル カタログ
@@ -22,7 +22,7 @@ Source English Markdown:
 <!-- BEGIN SKILLS -->
 ### MATLAB 基本機能 ([`matlab-core`](../../skills-catalog/matlab-core/))
 
-MATLAB&reg; コードとインストールの作成、デバッグ、レビュー、管理
+MATLAB&reg; MCP Server を使用したインストールの管理、ドキュメントの参照、コードのレビューとデバッグ
 
 | スキル | スキルがエージェントに提供する機能 |
 |-------|---------------------------|
@@ -101,7 +101,7 @@ Aerospace Toolbox&trade; をサポート
 
 ### AI および統計 ([`ai-and-statistics`](../../skills-catalog/ai-and-statistics/))
 
-Curve Fitting Toolbox&trade;、Deep Learning Toolbox&trade;、Embedded Coder&trade;、Fixed-Point Designer&trade;、MATLAB Coder&trade;、MATLAB Compiler SDK&trade;、MATLAB Report Generator&trade;、Optimization Toolbox&trade;、Parallel Computing Toolbox&trade;、Statistics and Machine Learning Toolbox&trade;、Deep Learning Toolbox Converter for ONNX Model Format&trade;、Deep Learning Toolbox Converter for PyTorch Models&trade;、Deep Learning Toolbox Converter for TensorFlow Models&trade; をサポート
+Curve Fitting Toolbox&trade;、Deep Learning Toolbox&trade;、Embedded Coder&trade;、Fixed-Point Designer&trade;、MATLAB Coder&trade;、Statistics and Machine Learning Toolbox&trade;、Deep Learning Toolbox Converter for ONNX Model Format&trade;、Deep Learning Toolbox Converter for PyTorch Models&trade;、Deep Learning Toolbox Converter for TensorFlow Models&trade; をサポート
 
 | スキル | スキルがエージェントに提供する機能 |
 |-------|---------------------------|
@@ -142,7 +142,7 @@ MATLAB Drive&trade; をサポート
 
 ### コード生成 ([`code-generation`](../../skills-catalog/code-generation/))
 
-Embedded Coder、Fixed-Point Designer、GPU Coder&trade;、MATLAB Coder、MATLAB Test&trade;、Parallel Computing Toolbox、MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; をサポート
+Embedded Coder、Fixed-Point Designer、GPU Coder&trade;、MATLAB Coder、MATLAB Test&trade;、MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; をサポート
 
 | スキル | スキルがエージェントに提供する機能 |
 |-------|---------------------------|
@@ -154,13 +154,15 @@ Embedded Coder、Fixed-Point Designer、GPU Coder&trade;、MATLAB Coder、MATLAB
 
 ### 情報生命科学 ([`computational-biology`](../../skills-catalog/computational-biology/))
 
-SimBiology&trade;、Statistics and Machine Learning Toolbox をサポート
+Bioinformatics Toolbox&trade;、SimBiology&trade; をサポート
 
 | スキル | スキルがエージェントに提供する機能 |
 |-------|---------------------------|
+| `matlab-analyze-bioinformatics-data` | Bioinformatics Toolbox を使用してバイオインフォマティクス データを解析する。 |
+| `matlab-build-biopipeline` | データ処理パイプラインと Biopipeline Designer アプリを構築、実行、デバッグする。 |
 | `simbiology-build-model` | SimBiology モデルをゼロから構築し、既存のモデルを変更し、ダイアグラム レイアウトを生成する。 |
-| `simbiology-fit-model` | SimBiology モデルのパラメーターをデータにフィットさせる。 |
-| `simbiology-simulate-model` | シミュレーションの実行、パラメーターのスイープ、what-if シナリオの探索、SimBiology モデルの感度分析を行う。 |
+| `simbiology-fit-model` | SimBiology モデルのパラメーターをデータに当てはめる。 |
+| `simbiology-simulate-model` | シミュレーションの実行、パラメーターのスイープ、投与シナリオの探索、SimBiology モデルの感度分析を行う。 |
 
 ### 金融工学 ([`computational-finance`](../../skills-catalog/computational-finance/))
 
@@ -203,7 +205,7 @@ Computer Vision Toolbox、Deep Learning Toolbox、Image Processing Toolbox&trade
 
 ### 数学および最適化 ([`math-and-optimization`](../../skills-catalog/math-and-optimization/))
 
-Optimization Toolbox、Partial Differential Equation Toolbox&trade;、Symbolic Math Toolbox&trade; をサポート
+Optimization Toolbox&trade;、Partial Differential Equation Toolbox&trade;、Symbolic Math Toolbox&trade; をサポート
 
 | スキル | スキルがエージェントに提供する機能 |
 |-------|---------------------------|
@@ -213,7 +215,7 @@ Optimization Toolbox、Partial Differential Equation Toolbox&trade;、Symbolic M
 
 ### 並列計算 ([`parallel-computing`](../../skills-catalog/parallel-computing/))
 
-Parallel Computing Toolbox、MATLAB Parallel Server&trade; をサポート
+Parallel Computing Toolbox&trade;、MATLAB Parallel Server&trade; をサポート
 
 | スキル | スキルがエージェントに提供する機能 |
 |-------|---------------------------|
@@ -234,10 +236,11 @@ Mapping Toolbox&trade;、Phased Array System Toolbox&trade;、Radar Toolbox&trad
 | `matlab-design-scenario` | 地形、建物、アクターを含む 3D 地理シナリオを設計、シミュレーション、分析する。 |
 | `matlab-import-tracking-data` | 生のトラッキング データ (CSV、XLSX、TXT、または MATLAB table) を Sensor Fusion and Tracking Toolbox で使用される objectDetection 配列と objectTrack 配列にインポートする。 |
 | `matlab-simulate-radar-detections` | 監視およびトラッキング レーダー シナリオの統計的なレーダー検出をシミュレーションする。 |
+| `matlab-troubleshoot-ti-mmwave-radar-setup` | Texas Instruments&reg; mmWave レーダーと DCA1000 のセットアップと接続の失敗を診断する。 |
 
 ### レポートとデータベース アクセス ([`reporting-and-database-access`](../../skills-catalog/reporting-and-database-access/))
 
-Database Toolbox&trade;、MATLAB Report Generator、Parallel Computing Toolbox、Simulink Report Generator&trade; をサポート
+Database Toolbox&trade;、MATLAB Report Generator&trade;、Simulink Report Generator&trade; をサポート
 
 | スキル | スキルがエージェントに提供する機能 |
 |-------|---------------------------|
@@ -320,6 +323,7 @@ Data Acquisition Toolbox&trade;、Image Acquisition Toolbox&trade;、Image Proce
 | `matlab-discover-hardware` | ヘルパー関数を使用して MATLAB でサポートされているハードウェア デバイスを検出、検査、セットアップする。 |
 | `matlab-enhance-camera-image` | Image Acquisition Toolbox 経由で接続されたカメラの画像品質を診断・改善する。 |
 | `matlab-find-pi-assets` | piclient と afclient を使用して PI Data Archive タグと Asset Framework 要素を検索・クエリする。 |
+| `matlab-guide-hardware-wiring` | MATLAB に接続されたボードのハードウェア配線をガイドし、回路をデバッグする。 |
 | `matlab-import-export-vehicle-data` | ログ ファイル (ASC、BLF、MDF、DAT、TXT) 車両ネットワーク データをインポートおよびデコードし、ログ ファイルにエクスポートする。ポリモーフィックな戻り値型の正しい処理、CAN/CAN FD/LIN デコード パイプライン、MDF/BLF 書き込みワークフローを含む。 |
 | `matlab-modernize-daq` | レガシのセッション ベース Data Acquisition Toolbox コードを最新の DataAcquisition インターフェイスに移行する。 |
 | `matlab-use-cameras` | Image Acquisition Toolbox videoinput インターフェイスを使用してカメラに接続し画像を取得する。 |

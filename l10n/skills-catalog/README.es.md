@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./skills-catalog/README.md
 - Branch: main
-- Commit: 7223dbeeacdccf5b6421b6528cf4600465ec87e8
+- Commit: ae37c2da4f3d5b3bb87f2ed3c61dbede9f835cbf
 -->
 
 # Catálogo de Skills
@@ -22,7 +22,7 @@ El catálogo de skills organiza las skills del agente en grupos. Cada grupo cont
 <!-- BEGIN SKILLS -->
 ### MATLAB Core ([`matlab-core`](../../skills-catalog/matlab-core/))
 
-Crear, depurar, revisar y administrar código e instalaciones de MATLAB&reg;
+Administrar instalaciones, consultar documentación, y revisar y depurar código mediante MATLAB&reg; MCP Server
 
 | Skill | Qué le enseña a su agente |
 |-------|---------------------------|
@@ -101,7 +101,7 @@ Soporte para Aerospace Toolbox&trade;
 
 ### AI and Statistics ([`ai-and-statistics`](../../skills-catalog/ai-and-statistics/))
 
-Soporte para Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, MATLAB Compiler SDK&trade;, MATLAB Report Generator&trade;, Optimization Toolbox&trade;, Parallel Computing Toolbox&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade; y Deep Learning Toolbox Converter for TensorFlow Models&trade;
+Soporte para Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade; y Deep Learning Toolbox Converter for TensorFlow Models&trade;
 
 | Skill | Qué le enseña a su agente |
 |-------|---------------------------|
@@ -142,7 +142,7 @@ Soporte para MATLAB Drive&trade;
 
 ### Code Generation ([`code-generation`](../../skills-catalog/code-generation/))
 
-Soporte para Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, Parallel Computing Toolbox y MATLAB Coder Support Package for PyTorch and LiteRT Models&trade;
+Soporte para Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade; y MATLAB Coder Support Package for PyTorch and LiteRT Models&trade;
 
 | Skill | Qué le enseña a su agente |
 |-------|---------------------------|
@@ -154,13 +154,15 @@ Soporte para Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Code
 
 ### Computational Biology ([`computational-biology`](../../skills-catalog/computational-biology/))
 
-Soporte para SimBiology&trade; y Statistics and Machine Learning Toolbox
+Soporte para Bioinformatics Toolbox&trade; y SimBiology&trade;
 
 | Skill | Qué le enseña a su agente |
 |-------|---------------------------|
+| `matlab-analyze-bioinformatics-data` | Analizar datos bioinformáticos con Bioinformatics Toolbox. |
+| `matlab-build-biopipeline` | Compilar, ejecutar y depurar pipelines de procesamiento de datos y la aplicación Biopipeline Designer. |
 | `simbiology-build-model` | Compilar modelos de SimBiology desde cero, modificar modelos existentes y generar diseños de diagramas. |
 | `simbiology-fit-model` | Ajustar parámetros de modelos de SimBiology a datos. |
-| `simbiology-simulate-model` | Ejecutar simulaciones, explorar parámetros, explorar escenarios hipotéticos y realizar análisis de sensibilidad en modelos de SimBiology. |
+| `simbiology-simulate-model` | Ejecutar simulaciones, explorar parámetros, explorar escenarios de dosificación y realizar análisis de sensibilidad en modelos de SimBiology. |
 
 ### Computational Finance ([`computational-finance`](../../skills-catalog/computational-finance/))
 
@@ -203,7 +205,7 @@ Soporte para Computer Vision Toolbox, Deep Learning Toolbox, Image Processing To
 
 ### Math and Optimization ([`math-and-optimization`](../../skills-catalog/math-and-optimization/))
 
-Soporte para Optimization Toolbox, Partial Differential Equation Toolbox&trade; y Symbolic Math Toolbox&trade;
+Soporte para Optimization Toolbox&trade;, Partial Differential Equation Toolbox&trade; y Symbolic Math Toolbox&trade;
 
 | Skill | Qué le enseña a su agente |
 |-------|---------------------------|
@@ -213,7 +215,7 @@ Soporte para Optimization Toolbox, Partial Differential Equation Toolbox&trade; 
 
 ### Parallel Computing ([`parallel-computing`](../../skills-catalog/parallel-computing/))
 
-Soporte para Parallel Computing Toolbox y MATLAB Parallel Server&trade;
+Soporte para Parallel Computing Toolbox&trade; y MATLAB Parallel Server&trade;
 
 | Skill | Qué le enseña a su agente |
 |-------|---------------------------|
@@ -234,10 +236,11 @@ Soporte para Mapping Toolbox&trade;, Phased Array System Toolbox&trade;, Radar T
 | `matlab-design-scenario` | Diseñar, simular y analizar escenarios geográficos 3D con terreno, edificios y actores. |
 | `matlab-import-tracking-data` | Importar datos de seguimiento sin procesar (CSV, XLSX, TXT o tablas MATLAB) en arreglos objectDetection y arreglos objectTrack usados por Sensor Fusion and Tracking Toolbox. |
 | `matlab-simulate-radar-detections` | Simular detecciones estadísticas de radar para escenarios de radar de vigilancia y seguimiento. |
+| `matlab-troubleshoot-ti-mmwave-radar-setup` | Diagnosticar fallos de configuración y conexión del radar mmWave de Texas Instruments&reg; y de DCA1000. |
 
 ### Reporting and Database Access ([`reporting-and-database-access`](../../skills-catalog/reporting-and-database-access/))
 
-Soporte para Database Toolbox&trade;, MATLAB Report Generator, Parallel Computing Toolbox y Simulink Report Generator&trade;
+Soporte para Database Toolbox&trade;, MATLAB Report Generator&trade; y Simulink Report Generator&trade;
 
 | Skill | Qué le enseña a su agente |
 |-------|---------------------------|
@@ -320,6 +323,7 @@ Soporte para Data Acquisition Toolbox&trade;, Image Acquisition Toolbox&trade;, 
 | `matlab-discover-hardware` | Descubrir, inspeccionar y configurar dispositivos de hardware compatibles con MATLAB mediante funciones auxiliares. |
 | `matlab-enhance-camera-image` | Diagnosticar y mejorar la calidad de imagen de cámaras conectadas mediante Image Acquisition Toolbox. |
 | `matlab-find-pi-assets` | Encontrar y consultar tags de PI Data Archive y elementos de Asset Framework usando piclient y afclient. |
+| `matlab-guide-hardware-wiring` | Guiar el cableado de hardware y depurar circuitos de placas conectadas a MATLAB. |
 | `matlab-import-export-vehicle-data` | Importar, decodificar y exportar datos de redes vehiculares desde/hacia archivos de registro (ASC, BLF, MDF, DAT, TXT) con manejo correcto de tipos de retorno polimórficos, pipelines de decodificación CAN/CAN FD/LIN y flujos de trabajo de escritura MDF/BLF. |
 | `matlab-modernize-daq` | Migrar código heredado de Data Acquisition Toolbox basado en sesiones a la interfaz moderna DataAcquisition. |
 | `matlab-use-cameras` | Conectarse y capturar imágenes de cámaras usando la interfaz videoinput de Image Acquisition Toolbox. |
