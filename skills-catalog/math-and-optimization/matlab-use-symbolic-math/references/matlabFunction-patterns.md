@@ -1,7 +1,5 @@
 # matlabFunction Patterns
 
-Reference patterns for converting symbolic expressions to efficient MATLAB function handles or files using `matlabFunction`.
-
 ## Function Handle (Most Common)
 
 To create a callable function handle from a symbolic expression, use `matlabFunction` with only `'Vars'`:
@@ -113,9 +111,7 @@ fh = matlabFunction(f, 'Vars', {x, y, z});
 fh = matlabFunction(f, 'Vars', {[x, y, z]});
 % Creates: @(in1) in1(:,1).^2 + in1(:,2).^2 + in1(:,3).^2
 
-% Write to file instead of returning handle
-% NOTE: Optimization is automatic when writing to file.
-% Do NOT use 'Optimize', true without 'File' — it will error.
+% Write to file instead of returning handle (optimized automatically)
 matlabFunction(f, 'File', 'myFunction', 'Vars', {x, y, z});
 % Creates myFunction.m on disk with optimized intermediate variables
 
@@ -135,20 +131,8 @@ fh = matlabFunction(expr1, expr2, 'Vars', {a, b});
 | `matlabFunction(expr, 'Vars', [x y])` when expr has more symbols | Use `symvar(expr)` first; include all, or `subs` constants out |
 | `matlabFunction(piecewise_expr)` to anonymous | Piecewise requires `'File'` output, or use manual logical indexing |
 
-## Checklist
-
-- [ ] Using `matlabFunction` with `'Vars'` to control argument order
-- [ ] When input arguments to `matlabFunction` are a combination of scalar and vector variables, specifying the Vars name-value argument as a cell array
-- [ ] NOT using `'Optimize', true` with `matlabFunction` unless `'File'` is also specified
-- [ ] Calling `symvar(expr)` before `matlabFunction` to ensure `'Vars'` includes all free symbols
-- [ ] Using `'File'` output for `matlabFunction` when dealing with piecewise expressions
-
-## Troubleshooting
-
-**Issue**: "Free variables '...' must be included in 'Vars' value" from `matlabFunction`
-- **Cause**: The expression contains symbolic variables not listed in `'Vars'`. `matlabFunction` requires ALL free symbols.
-- **Fix**: Run `symvar(expr)` to see all free symbols. Either include them all in `'Vars'`, or substitute numeric values for the "constants" with `subs` before calling `matlabFunction`.
-
 ----
 
 Copyright 2026 The MathWorks, Inc.
+
+----

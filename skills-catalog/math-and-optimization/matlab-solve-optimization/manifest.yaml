@@ -1,7 +1,7 @@
 schema-version: 1
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 scope: cross-product
-version: "1.1"
+version: "1.2"
 human-description: Formulate, solve, and validate MATLAB optimization problems using problem-based and solver-based approaches.
 matlab-release: ">=R2024a"
 required-tools:
@@ -11,6 +11,10 @@ required-tools:
 required-skills: []
 required-products:
   - Optimization Toolbox
+optional-products:
+  - Global Optimization Toolbox
+  - Parallel Computing Toolbox
+  - Statistics and Machine Learning Toolbox
 toolkit: matlab-agentic-toolkit
 
 # Copyright 2026 The MathWorks, Inc.

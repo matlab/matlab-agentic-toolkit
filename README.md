@@ -15,13 +15,32 @@ The MATLAB&reg; Agentic Toolkit allows you to use AI agents with MATLAB by givin
 
 Use this toolkit to: 
 
-- Connect your AI agent to MATLAB. This toolkit does this by automatically installing the [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-server). You can then use your agent to write idiomatic code, generate and run tests, diagnose errors, build apps, and more.
+- Connect your AI agent to MATLAB. This toolkit does this by automatically installing the [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-server), the bridge between your agent and MATLAB. You can then use your agent to write idiomatic code, generate and run tests, diagnose errors, build apps, and more.
 
-- Provide curated expertise, called skills, to your agent. These skills equip your agent with knowledge of MATLAB workflows, conventions, and best practices while minimizing token burn. 
+- Provide curated expertise, called skills, to your agent. These skills equip your agent with knowledge of MATLAB workflows, conventions, and best practices while minimizing token burn. To see the skills provided by this toolkit, see [Skills Catalog](skills-catalog/).
 
 > [!Note]
-> To use AI agents efficiently with Simulink&reg;, install [Simulink Agentic Toolkit](https://github.com/matlab/simulink-agentic-toolkit). When you install either toolkit, you can choose to install both toolkits.
+> To use AI agents efficiently with Simulink&reg;, also install [Simulink Agentic Toolkit](https://github.com/matlab/simulink-agentic-toolkit).
 
+## Table of Contents
+
+- [Requirements](#requirements)
+- [Install MATLAB Agentic Toolkit](#install-matlab-agentic-toolkit)
+  - [Install from Command Line](#install-from-command-line)
+  - [Install from MATLAB](#install-from-matlab)
+  - [Choose Skill Groups](#choose-skill-groups)
+  - [Connect to Existing MATLAB Session](#connect-to-existing-matlab-session)
+  - [Explore MCP Tools and Resources](#explore-mcp-tools-and-resources)
+- [Get Started with MATLAB Agentic Toolkit](#get-started-with-matlab-agentic-toolkit)
+  - [Create Plot](#create-plot)
+  - [Save Code as Script](#save-code-as-script)
+  - [Debug Script Using Skill](#debug-script-using-skill)
+  - [Work with Code in Editor](#work-with-code-in-editor)
+- [Update MATLAB Agentic Toolkit](#update-matlab-agentic-toolkit)
+- [Security Considerations](#security-considerations)
+- [Data Collection](#data-collection)
+- [Licensing and Usage](#licensing-and-usage)
+- [Support and Contributions](#support-and-contributions)
 
 ## Requirements
 
@@ -32,119 +51,156 @@ Use this toolkit to:
     - OpenAI&reg; Codex&reg;
     - Gemini&trade; CLI
     - Amp
+    - OpenCode&trade;
+
+---
+## Install MATLAB Agentic Toolkit
+
+These steps show you how to install MATLAB Agentic Toolkit. After you install it, your agent can connect to MATLAB through the MATLAB MCP Server and use skills for MATLAB workflows. You can set up the MATLAB Agentic Toolkit from the command line or from MATLAB.
+
+### Install from Command Line
+
+To install the toolkits from the command line, download the [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer#download-the-installer).
+
+Use the Agentic Toolkit Installer if you use Claude Code, GitHub Copilot CLI, GitHub Copilot in Visual Studio&reg; Code, OpenAI Codex, or OpenCode. It installs MATLAB Agentic Toolkit, Simulink Agentic Toolkit, and MATLAB MCP Server together from an operating system command line. Simulink Agentic Toolkit requires the Agentic Toolkit Installer.
+
+On the download page, choose the version for your operating system, and then follow the steps to run it. During installation, the Agentic Toolkit Installer asks you to select skill groups. For help choosing, see [Choose Skill Groups](#choose-skill-groups).
+
+> Note: The Agentic Toolkit Installer replaces any existing installations of the agentic toolkits and MATLAB MCP Server.
+
+For customization, offline installation, and other options, see [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer).
+
+### Install from MATLAB
+
+You can also use the MATLAB installer add-on to install MATLAB Agentic Toolkit and MATLAB MCP Server directly from MATLAB. Do not use the MATLAB installer add-on to install Simulink Agentic Toolkit since the resulting installation does not behave correctly.
+
+If you use one of these agents, use the MATLAB installer add-on:
+
+- Gemini CLI or Amp.
+- An unsupported AI agent that looks for skills in `~/.agents/skills/`.
+
+> Note: For instructions on installation from local files, installation in an offline environment, configuration options for this toolkit, platform-specific notes, verification steps, troubleshooting, and manual setup without the installer, see [Configuration and Troubleshooting](Configuration_and_Troubleshooting.md). If you already have the MCP server installed and only need to add skills, see [Adding Skills Only](Configuration_and_Troubleshooting.md#adding-skills-only).
+
+To install the toolkit from MATLAB, follow these steps.
+
+1. To download the MATLAB installer add-on, click [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx).
+2. To install the MATLAB installer add-on, open the downloaded file with MATLAB.
+3. In MATLAB, run this command.
+
+   ```matlab
+   setupAgenticToolkit("install")
+   ```
+
+4. Select skill groups. For help choosing, see [Choose Skill Groups](#choose-skill-groups).
+
+   > Note: If you use an unsupported AI agent that looks for skills in `~/.agents/skills/`, select **Codex** when `setupAgenticToolkit("install")` asks which agent you use. The MATLAB installer add-on then puts skills in `~/.agents/skills/`. Then, to manually configure the MATLAB MCP Server, follow the instructions in the [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-server) GitHub repository.
+
+### Choose Skill Groups
+
+During installation, you select skill groups. Skills give your agent specialized instructions and workflows for specific tasks. Skills are organized into groups: some groups cover MATLAB tasks, such as debugging, testing, and app building, and others cover toolbox workflows, such as Signal Processing, AI and Statistics, and Wireless Communications. To help your agent trigger the right skills reliably, install the smallest set of groups that matches your work.
+
+For details about each skill group, including the skills it contains and the MATLAB workflows they support, see the [Skills Catalog](skills-catalog/). Use it to decide which skill groups to select when you install. 
+
+To add more skill groups later, rerun the Agentic Toolkit Installer or the MATLAB installer add-on, whichever you used.
+
+### Connect to Existing MATLAB Session
+
+By default, your agent creates a new MATLAB session when you call it. To connect your agent to the existing MATLAB session, run this command in the MATLAB Command Window.
+
+```matlab
+shareMATLABSession()
+```
+
+If you are running multiple MATLAB sessions, the agent connects to the MATLAB session where you most recently ran this command. Alternatively, you can add this command to your MATLAB [Startup Script](https://www.mathworks.com/help/matlab/ref/startup.html).
+
+### Explore MCP Tools and Resources
+
+After you install the toolkit, your agent has access to these tools and resources:
+
+- MCP tools: Tools that let your agent run code, run tests, check code, and work with the MATLAB desktop. The tools that work with the MATLAB desktop are available only if you install the toolkit using the Agentic Toolkit Installer. To see what each tool does, see the [Tools Catalog](tools-catalog/).
+- MCP resources: Guidelines that your agent reads as needed: `matlab_coding_guidelines` for MATLAB coding standards, and `plain_text_live_code_guidelines` for the plain text live script format.
 
 ---
 ## Get Started with MATLAB Agentic Toolkit
 
-These steps show you how to use the MATLAB Agentic Toolkit to install the MATLAB MCP Server and add skills to your agent. You can set up the MATLAB Agentic Toolkit from the command line or from MATLAB. 
+After you install the toolkit, you can ask your agent to perform a variety of MATLAB tasks. This example shows how you can use your agent to run MATLAB code, debug code, and work with code in the MATLAB Editor.
 
-### Install MATLAB Agentic Toolkit from Command Line
+Before you start:
 
-For Claude Code, GitHub Copilot CLI, GitHub Copilot in Visual Studio&reg; Code, or OpenAI Codex, use the Agentic Toolkit Installer to install MATLAB Agentic Toolkit, Simulink Agentic Toolkit, and MATLAB MCP Server together on an operating system command line. This installer is recommended for users of these AI agents, and is required for Simulink Agentic Toolkit. It replaces any existing installations of the agentic toolkits and MATLAB MCP Server. If you use Simulink Agentic Toolkit with an agent the installer does not support, see [Manual Coding Agent Setup](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Manual-Coding-Agent-Setup.md).
+- Install the **MATLAB Core** skill group. This example uses the `matlab-debug-code` skill from that group.
+- In MATLAB, run `shareMATLABSession()` so that your agent works in the same MATLAB session as you.
 
-For details, including documentation for customizing your configuration or installing the toolkits offline, see [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer). 
+### Create Plot
 
-### Install MATLAB Agentic Toolkit from MATLAB
+Open your agent and paste this prompt.
 
-You can also use the MATLAB installer add-on to install MATLAB Agentic Toolkit and MATLAB MCP Server directly from MATLAB. The add-on does not install Simulink Agentic Toolkit. 
-
-Use the MATLAB installer add-on if you use:
-- Gemini CLI or Amp.
-- An unsupported AI agent that looks for skills in `~/.agents/skills/`. Select Codex in the add-on to install skills in the `~.agents/skills/` folder, then follow the instructions in the [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-core-server) GitHub repository to manually configure the MATLAB MCP Server.
-
-> Note: For instructions on installation from local files, installation in an offline environment, configuration options for this toolkit, platform-specific notes, verification steps, troubleshooting, and manual setup without the installer, see [Configuration and Troubleshooting](Configuration_and_Troubleshooting.md). If you already have the MCP server installed and only need to add skills, see [Adding Skills Only](Configuration_and_Troubleshooting.md#adding-skills-only). 
-
-To install the toolkit from MATLAB, follow these steps.
-
-1. To download the installer add-on, click [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx).
-2. Open the downloaded file with MATLAB to install the installer add-on.
-3. In MATLAB, run this command.
-
-```matlab
-setupAgenticToolkit("install")
+```text
+Using MATLAB, plot sin(x) and cos(x) for x from 0 to 2*pi on the same axes.
+Add a title, axis labels, and a legend. Save the figure as trig_plot.png in
+the current MATLAB folder and tell me the full path.
 ```
 
-4. Install only the skill groups relevant to your work. This helps your agent reliably trigger the right skills. To add more skill groups later, re-run the installer.
-5. By default, your agent creates a new MATLAB session when you call it. To connect your agent to the existing MATLAB session, run this command in the MATLAB command window.
+> Note: Your agent asks for permission before it runs MATLAB code or changes files. Review what it is about to do, and then approve it. For important actions, keep a human in the loop. See [Security Considerations](#security-considerations).
 
-```
-shareMATLABSession()
-```
+To interact with MATLAB, your agent chooses MCP tools automatically. After you approve, the plot appears in MATLAB and your agent reports where it saves the plot.
 
-If you are running multiple MATLAB sessions, the agent connects to the MATLAB session where you most recently ran this command.
+### Save Code as Script
 
-Alternatively, you can also add this command to your MATLAB [Startup Script](https://www.mathworks.com/help/matlab/ref/startup.html).
+Ask your agent to save the code so that you can reuse it.
 
-### Verify
-Ask your agent:
-
-```
-What version of MATLAB is running? List the installed toolboxes.
+```text
+Save the code you used as plotTrig.m in the current folder.
 ```
 
-### Run and Test MATLAB Code Using MCP Tools 
-After you install the MATLAB Agentic Toolkit, your agent can use these tools.
+Your agent saves the script in the current MATLAB folder.
 
-| Tasks you can ask your agent to do | Tool used by agent |
-|------|------------------------|
-| Run MATLAB code and return command window output | `evaluate_matlab_code` |
-| Run a MATLAB program | `run_matlab_file` | 
-| Run tests via `runtests` with structured results | `run_matlab_test_file`| 
-| Static analysis with the Code Analyzer | `check_matlab_code` |
-| List installed MATLAB version and toolboxes | `detect_matlab_toolboxes` |
-| Read the MATLAB desktop's Editor documents, unsaved edits, selection, panels, and layout (R2025a+) | `read_matlab_desktop` |
-| Open, edit, save, and close Editor documents, and arrange MATLAB desktop panels and layout (R2025a+) | `control_matlab_desktop` |
+### Debug Script Using Skill
 
-The server also provides two MCP resources: `matlab_coding_guidelines` (coding standards) and `plain_text_live_code_guidelines` (Live Script format rules). These resources provide reference information that agents can read as needed. 
+Introduce a simple bug into the script. Open `plotTrig.m` in the MATLAB Editor and find the line that plots `cos(x)`. To remove the last element from the first input that contains the x values, add `(1:end-1)` after the variable name. For example, if the line is `plot(x, cos(x))`, change it to `plot(x(1:end-1), cos(x))`. Then, save the file.
 
-### Run MATLAB Workflows Using Agent Skills 
-After you install the MATLAB Agentic Toolkit, your agent can use MathWorks&reg; curated skills. For best results, install only the skill groups relevant to your work — agents are more reliable at triggering skills when fewer are loaded. You can also manually trigger a specific skill by name (e.g., `/matlab-write-tests` in Claude Code) to guarantee it loads. To read details about all the skills, see the [skills catalog](skills-catalog/). Skill groups include:
+Next, ask your agent to debug the script. Your agent decides when to use MathWorks&reg; curated skills based on your request. For example, if you ask your agent why your code returns an error, it can choose the `matlab-debug-code` skill on its own. Because your agent makes this choice, it might not always use the skill you expect. To make sure that your agent uses a particular skill, refer to the skill by name in your request. If your agent supports slash commands, you can instead type the skill name as a command, such as `/matlab-debug-code`. To find skill names, see the [Skills Catalog](skills-catalog/). 
 
-<!-- BEGIN SKILLS -->
-#### MATLAB Skills
+Paste this prompt into your agent.
 
-| Skill Group | Description |
-|-------------|-------------|
-| [**MATLAB Core**](skills-catalog/README.md#matlab-core-matlab-core) | Manage installations, read documentation, and review and debug code using the MATLAB MCP Server |
-| [**MATLAB App Building**](skills-catalog/README.md#matlab-app-building-matlab-app-building) | Build MATLAB apps programmatically using UI components, layouts, callbacks, and web integration |
-| [**MATLAB Data Import and Analysis**](skills-catalog/README.md#matlab-data-import-and-analysis-matlab-data-import-and-analysis) | Import, export, and analyze data in MATLAB using tables, timetables, filtering, aggregation, and time-series operations |
-| [**MATLAB External Language Interfaces**](skills-catalog/README.md#matlab-external-language-interfaces-matlab-external-language-interfaces) | Call Python&reg; libraries from MATLAB, configure the Java&reg; Runtime Environment (JRE&trade;), and upgrade MEX files to the interleaved complex API |
-| [**MATLAB Programming**](skills-catalog/README.md#matlab-programming-matlab-programming) | Write robust MATLAB functions with validated inputs |
-| [**MATLAB Software Development**](skills-catalog/README.md#matlab-software-development-matlab-software-development) | Write and run tests, modernize legacy code, optimize performance and memory, document and create toolboxes, create projects, manage packages, and develop build plans |
+```text
+Use the matlab-debug-code skill to find out 
+why plotTrig.m fails when I run it, and then fix it.
+```
 
-#### Toolbox Skills
+Your agent runs the script, inspects the variables involved in the error, and explains why the vectors have different lengths. After you approve the change, your agent fixes the line and the script runs again.
 
-| Skill Group | Supported Products |
-|-------------|--------------------|
-| [**Aerospace**](skills-catalog/README.md#aerospace-aerospace) | Aerospace Toolbox&trade; |
-| [**AI and Statistics**](skills-catalog/README.md#ai-and-statistics-ai-and-statistics) | Curve Fitting Toolbox&trade;, Deep Learning Toolbox&trade;, Embedded Coder&trade;, Fixed-Point Designer&trade;, MATLAB Coder&trade;, Statistics and Machine Learning Toolbox&trade;, Deep Learning Toolbox Converter for ONNX Model Format&trade;, Deep Learning Toolbox Converter for PyTorch Models&trade;, and Deep Learning Toolbox Converter for TensorFlow Models&trade; |
-| [**Automotive**](skills-catalog/README.md#automotive-automotive) | Automated Driving Toolbox&trade;, Computer Vision Toolbox&trade;, RoadRunner, RoadRunner Scenario, RoadRunner Scene Builder, Sensor Fusion and Tracking Toolbox&trade;, Vehicle Dynamics Blockset&trade;, Extended Tire Features for Vehicle Dynamics Blockset&trade;, Automated Driving Toolbox Interface for Eclipse SUMO Traffic Simulator&trade;, and Scenario Builder for Automated Driving Toolbox&trade; |
-| [**Cloud Solutions**](skills-catalog/README.md#cloud-solutions-cloud-solutions) | MATLAB Drive&trade; |
-| [**Code Generation**](skills-catalog/README.md#code-generation-code-generation) | Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, MATLAB Test&trade;, and MATLAB Coder Support Package for PyTorch and LiteRT Models&trade; |
-| [**Computational Biology**](skills-catalog/README.md#computational-biology-computational-biology) | Bioinformatics Toolbox&trade; and SimBiology&trade; |
-| [**Computational Finance**](skills-catalog/README.md#computational-finance-computational-finance) | Datafeed Toolbox&trade;, Econometrics Toolbox&trade;, Financial Instruments Toolbox&trade;, Financial Toolbox&trade;, and Spreadsheet Link&trade; |
-| [**Control Systems**](skills-catalog/README.md#control-systems-control-systems) | Control System Toolbox&trade;, Predictive Maintenance Toolbox&trade;, Signal Processing Toolbox&trade;, Statistics and Machine Learning Toolbox, and System Identification Toolbox&trade; |
-| [**Image Processing and Computer Vision**](skills-catalog/README.md#image-processing-and-computer-vision-image-processing-and-computer-vision) | Computer Vision Toolbox, Deep Learning Toolbox, Image Processing Toolbox&trade;, Lidar Toolbox&trade;, Medical Imaging Toolbox&trade;, Optical Design and Simulation Library for Image Processing Toolbox&trade;, and Visual Inspection Toolbox&trade; |
-| [**Math and Optimization**](skills-catalog/README.md#math-and-optimization-math-and-optimization) | Optimization Toolbox&trade;, Partial Differential Equation Toolbox&trade;, and Symbolic Math Toolbox&trade; |
-| [**Parallel Computing**](skills-catalog/README.md#parallel-computing-parallel-computing) | Parallel Computing Toolbox&trade; and MATLAB Parallel Server&trade; |
-| [**Radar**](skills-catalog/README.md#radar-radar) | Mapping Toolbox&trade;, Phased Array System Toolbox&trade;, Radar Toolbox&trade;, Sensor Fusion and Tracking Toolbox, Signal Processing Toolbox, and 3D Scenarios |
-| [**Reporting and Database Access**](skills-catalog/README.md#reporting-and-database-access-reporting-and-database-access) | Database Toolbox&trade;, MATLAB Report Generator&trade;, and Simulink Report Generator&trade; |
-| [**RF and Mixed Signal**](skills-catalog/README.md#rf-and-mixed-signal-rf-and-mixed-signal) | Antenna Toolbox&trade;, Mixed-Signal Blockset&trade;, RF Blockset&trade;, RF PCB Toolbox&trade;, RF Toolbox&trade;, SerDes Toolbox&trade;, Signal Integrity Toolbox, Signal Processing Toolbox, and Statistics and Machine Learning Toolbox |
-| [**Robotics and Autonomous Systems**](skills-catalog/README.md#robotics-and-autonomous-systems-robotics-and-autonomous-systems) | Navigation Toolbox&trade;, UAV Toolbox&trade;, and Robotics System Toolbox&trade; |
-| [**Signal Processing**](skills-catalog/README.md#signal-processing-signal-processing) | Audio Toolbox&trade;, DSP HDL Toolbox&trade;, DSP System Toolbox&trade;, Fixed-Point Designer, HDL Coder&trade;, Signal Processing Toolbox, and Wavelet Toolbox&trade; |
-| [**Test and Measurement**](skills-catalog/README.md#test-and-measurement-test-and-measurement) | Data Acquisition Toolbox&trade;, Image Acquisition Toolbox&trade;, Image Processing Toolbox, Industrial Communication Toolbox&trade;, Vehicle Network Toolbox&trade;, and MATLAB Support Package for Arduino Hardware&trade; |
-| [**Wireless Communications**](skills-catalog/README.md#wireless-communications-wireless-communications) | 5G Toolbox&trade;, Bluetooth&reg; Toolbox&trade;, Communications Toolbox&trade;, Satellite Communications Toolbox&trade;, Wireless Network Toolbox&trade;, Wireless Testbench&trade;, WLAN Toolbox&trade;, 6G Exploration Library for 5G Toolbox&trade;, and Wireless Testbench Support Package for NI USRP Radios&trade; |
-<!-- END SKILLS -->
+### Work with Code in Editor
+
+> Note: This step requires MATLAB R2025a or later. You must also have installed the toolkit using the Agentic Toolkit Installer.
+
+In the MATLAB Editor, select a line in `plotTrig.m`, such as the line that adds the title. Then, ask your agent about it.
+
+```text
+What does the code I have selected do?
+```
+
+Your agent reads your selection from the MATLAB Editor and explains that code. To read the Editor, your agent uses an MCP tool, and you see a `read_matlab_desktop` call. Your agent reads the Editor directly, so it also sees edits that you have not saved. 
+
+Your agent can also select code for you.
+
+```text
+Highlight the line in plotTrig.m that adds the legend.
+```
+
+Your agent uses the `control_matlab_desktop` tool to select the line that calls `legend` in the MATLAB Editor. For more information about these and other MCP tools, see the [Tools Catalog](tools-catalog/).
+
 ---
 ## Update MATLAB Agentic Toolkit
 
-To update the toolkit, download the installer add-on by clicking [agenticToolkitInstaller.mltbx](https://github.com/matlab/simulink-agentic-toolkit/releases/download/SATK-2026.11.b/agenticToolkitInstaller.mltbx). Open the downloaded file with MATLAB, and run this command in MATLAB.
+If you installed the toolkit using the Agentic Toolkit Installer, see [Update Installer and Toolkits](https://github.com/matlab/agentic-toolkit-installer#update-the-installer-and-toolkits) to update your toolkit.
+
+If you installed the toolkit using the MATLAB installer add-on instead, run this command in MATLAB.
 
 ```matlab
 setupAgenticToolkit("update")
 ```
 
-This updates the skills, configurations, and MCP server binary for both the MATLAB and Simulink Agentic Toolkits.
+This step updates the skills, configurations, and MCP server binary for your installed toolkits.
 
 ---
 ## Security Considerations

@@ -8,9 +8,36 @@
   <a href="../l10n/skills-catalog/README.zh-cn.md">简体中文</a>
 </p>
 
-The skills catalog organizes agent skills into groups. Each group contains one or more skill folders, each with a `SKILL.md` file and a `manifest.yaml` file. The `manifest.yaml` file contains metadata about the skill.
+The skills catalog organizes agent skills into groups. Each group contains one or more skill folders, each with a `SKILL.md` file and a `manifest.yaml` file. The `manifest.yaml` file contains metadata about the skill. To install skill groups, see [Choose Skill Groups](../README.md#choose-skill-groups).
 
-## Skills
+## Skill Groups
+
+<!-- BEGIN TOC -->
+- [MATLAB Core](#matlab-core-matlab-core)
+- [MATLAB App Building](#matlab-app-building-matlab-app-building)
+- [MATLAB Data Import and Analysis](#matlab-data-import-and-analysis-matlab-data-import-and-analysis)
+- [MATLAB External Language Interfaces](#matlab-external-language-interfaces-matlab-external-language-interfaces)
+- [MATLAB Programming](#matlab-programming-matlab-programming)
+- [MATLAB Software Development](#matlab-software-development-matlab-software-development)
+- [Aerospace](#aerospace-aerospace)
+- [AI and Statistics](#ai-and-statistics-ai-and-statistics)
+- [Automotive](#automotive-automotive)
+- [Cloud Solutions](#cloud-solutions-cloud-solutions)
+- [Code Generation](#code-generation-code-generation)
+- [Computational Biology](#computational-biology-computational-biology)
+- [Computational Finance](#computational-finance-computational-finance)
+- [Control Systems](#control-systems-control-systems)
+- [Image Processing and Computer Vision](#image-processing-and-computer-vision-image-processing-and-computer-vision)
+- [Math and Optimization](#math-and-optimization-math-and-optimization)
+- [Parallel Computing](#parallel-computing-parallel-computing)
+- [Radar](#radar-radar)
+- [Reporting and Database Access](#reporting-and-database-access-reporting-and-database-access)
+- [RF and Mixed Signal](#rf-and-mixed-signal-rf-and-mixed-signal)
+- [Robotics and Autonomous Systems](#robotics-and-autonomous-systems-robotics-and-autonomous-systems)
+- [Signal Processing](#signal-processing-signal-processing)
+- [Test and Measurement](#test-and-measurement-test-and-measurement)
+- [Wireless Communications](#wireless-communications-wireless-communications)
+<!-- END TOC -->
 
 <!-- BEGIN SKILLS -->
 ### MATLAB Core ([`matlab-core`](./matlab-core/))
@@ -139,7 +166,7 @@ Supports Embedded Coder, Fixed-Point Designer, GPU Coder&trade;, MATLAB Coder, M
 
 | Skill | What it teaches your agent |
 |-------|---------------------------|
-| `matlab-deploy-ai-model` | Generate C/C++ or CUDA code from PyTorch ExportedProgram (.pt2) or LiteRT (.tflite) models using loadPyTorchExportedProgram, loadLiteRTModel, and codegen. Includes Simulink integration workflows. |
+| `matlab-deploy-ai-model` | Generate C/C++ or CUDA code from PyTorch ExportedProgram (.pt2) or LiteRT (.tflite) models using loadPyTorchExportedProgram, loadLiteRTModel, and codegen. Includes Simulink integration and both runtime and restart-based (post-code-generation) dlnetwork parameter update workflows. |
 | `matlab-deploy-embedded-code` | Deploy MATLAB-generated code to embedded hardware with PIL verification. |
 | `matlab-generate-code` | Generate, verify, and accelerate C/C++ or CUDA code from MATLAB using MATLAB Coder, Embedded Coder, or GPU Coder. |
 | `matlab-optimize-gpu-codegen` | Optimize MATLAB functions for GPU Coder to generate faster CUDA code. |
@@ -330,12 +357,13 @@ Supports 5G Toolbox&trade;, Bluetooth&reg; Toolbox&trade;, Communications Toolbo
 | Skill | What it teaches your agent |
 |-------|---------------------------|
 | `matlab-add-awgn` | Add Additive White Gaussian Noise (AWGN) noise and convert between SNR, Eb/No, Es/No, and per-subcarrier SNR for communications simulations. |
-| `matlab-design-ofdm-system` | Design and simulate custom OFDM systems using ofdmmod/ofdmdemod, with fading channel configuration, equalization, synchronization (timing/CFO), LDPC coding, SNR handling, subcarrier allocation, and pilot-based channel estimation |
+| `matlab-design-ofdm-system` | Design and simulate custom OFDM systems (SISO, MIMO and MU-MIMO) using ofdmmod/ofdmdemod/ofdmPrecode, with MIMO spatial multiplexing, SVD precoding, fading channel configuration, ZF/MMSE equalization, synchronization (timing/CFO), LDPC coding, SNR handling, subcarrier allocation, and pilot-based channel estimation |
 | `matlab-detect-capture-usrp` | Detect and capture RF signals on USRP radios using energy or preamble triggers. |
 | `matlab-generate-5g-waveform` | Generate 3GPP-compliant 5G NR downlink and uplink baseband waveforms. |
 | `matlab-generate-ble-waveform` | Generate and analyze Bluetooth Low Energy PHY waveforms. |
 | `matlab-generate-gnss-waveform` | Generate GNSS baseband waveforms (GPS, Galileo, NavIC) with physically realistic or user-specified channel impairments using the Satellite Communications Toolbox. |
 | `matlab-generate-wlan-waveform` | Generate standard-compliant IEEE 802.11 WLAN waveforms. |
+| `matlab-receive-gnss-signal` | Build a GNSS receiver that acquires, tracks, decodes and positions from a signal. |
 | `matlab-set-up-usrp-radio` | Set up and verify NI USRP radios for use with Wireless Testbench. |
 | `matlab-simulate-6g-system` | Build pre-6G waveform, link-level, ISAC, RIS, AI, and cell-free MIMO simulations. |
 | `matlab-simulate-bluetooth-network` | Simulate Bluetooth system-level networks including BLE, Classic BR/EDR, and LE Audio. |
@@ -343,11 +371,6 @@ Supports 5G Toolbox&trade;, Bluetooth&reg; Toolbox&trade;, Communications Toolbo
 | `matlab-transmit-capture-usrp` | Transmit and capture RF waveforms using Wireless Testbench with NI USRP radios. |
 
 <!-- END SKILLS -->
-
-## How Skills Are Installed
-
-For details on how these skills are installed, see
-[Get Started with MATLAB Agentic Toolkit](../README.md#get-started-with-matlab-agentic-toolkit).
 
 ----
 

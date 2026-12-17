@@ -124,7 +124,7 @@ combine(sin(x)^2 + cos(x)^2, 'sincos')
 | `combine(expr, 'power')` | Not a valid target — will error | No equivalent; use `simplify` or `rewrite` |
 | `combine(expr, 'sqrt')` | Not a valid target | Use `rewrite(expr, 'sqrt')` instead |
 | `rewrite(expr, 'pow')` | Not a valid target | Use `simplify` for power simplification |
-| Using `simplify` when a specific form is needed | `simplify` picks its own "simplest" form | Use `rewrite` or `combine` with explicit target |
+| Using `simplify` when a specific form is needed | `simplify` picks its own "simplest" form | Use `rewrite` or `combine` with explicit target; if only some terms should change, use pattern `subs` (`references/pattern-substitution.md`) |
 | `combine(log(x)+log(y), 'log')` without IgnoreAnalyticConstraints | Won't combine (analytically unsafe) | Add `'IgnoreAnalyticConstraints', true` |
 
 ----

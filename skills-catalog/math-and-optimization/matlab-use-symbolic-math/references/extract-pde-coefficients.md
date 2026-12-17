@@ -41,12 +41,15 @@ pdeeq = diff(T, t) - alpha * laplacian(T, [x y]);
 % Extract coefficients (symbolic form)
 coeffs = pdeCoefficients(pdeeq, T, 'Symbolic', true);
 disp(coeffs)
-% coeffs.m = 0, coeffs.d = 1, coeffs.c = alpha, coeffs.a = 0, coeffs.f = 0
+% coeffs.m = 0, coeffs.d = 1, coeffs.c = [alpha, 0; 0, alpha], coeffs.a = 0, coeffs.f = 0
 
 % Substitute parameter values, then convert to numeric
+% (pdeCoefficientsToDouble errors while any parameter is still free)
 alphaVal = 0.5;
 coeffs.c = subs(coeffs.c, alpha, alphaVal);
 numCoeffs = pdeCoefficientsToDouble(coeffs);
+model = createpde();
+geometryFromEdges(model, @squareg);   % geometry must exist before specifyCoefficients
 specifyCoefficients(model, 'm', numCoeffs.m, 'd', numCoeffs.d, ...
     'c', numCoeffs.c, 'a', numCoeffs.a, 'f', numCoeffs.f);
 ```
@@ -62,7 +65,7 @@ f_source = sin(pi*x) * sin(pi*y);
 pdeeq = -laplacian(u, [x y]) - f_source;
 
 coeffs = pdeCoefficients(pdeeq, u, 'Symbolic', true);
-% coeffs.m = 0, coeffs.d = 0, coeffs.c = 1, coeffs.a = 0, coeffs.f = f_source
+% coeffs.m = 0, coeffs.d = 0, coeffs.c = [1, 0; 0, 1], coeffs.a = 0, coeffs.f = f_source
 ```
 
 ## Pattern: Schrodinger Equation with symunit Constants
@@ -101,6 +104,7 @@ coeffs = pdeCoefficients([eq1; eq2], [u1; u2], 'Symbolic', true);
 |---------|---------------|-----------------|
 | Manually reading off m, d, c, a, f | Error-prone, doesn't scale to complex PDEs | `pdeCoefficients(pdeeq, u)` |
 | Forgetting `'Symbolic', true` | Returns function handles (harder to inspect) | Pass `'Symbolic', true` when you want to see the symbolic form |
+| `pdeCoefficientsToDouble` with a space-dependent coefficient (e.g. `c = 1 + x^2`) | Its `c` handle returns `NaN` off-diagonals for a `NaN` state, so `solvepde` treats the PDE as nonlinear and fails (`Step size too small.`) | `subs` parameter values into the PDE, then `pdeCoefficients(pdeeq, u)` without `'Symbolic'` and pass that to `specifyCoefficients`; `pdeCoefficientsToDouble` is fine when all coefficients become constants |
 
 ----
 

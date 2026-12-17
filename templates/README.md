@@ -2,7 +2,7 @@
 
 Reference MCP server configurations for manual setup. Each file is a starting point for a specific agent platform.
 
-**Prefer automated setup.** Use the [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer) or the MATLAB installer add-on. For details, see [Get Started with MATLAB Agentic Toolkit](../README.md#get-started-with-matlab-agentic-toolkit). These templates are for users who prefer or need to manually configure the MATLAB MCP Server.
+**Prefer automated setup.** Use the [Agentic Toolkit Installer](https://github.com/matlab/agentic-toolkit-installer) or the MATLAB installer add-on. For details, see [Install MATLAB Agentic Toolkit](../README.md#install-matlab-agentic-toolkit). These templates are for users who prefer or need to manually configure the MATLAB MCP Server.
 
 ## Usage
 

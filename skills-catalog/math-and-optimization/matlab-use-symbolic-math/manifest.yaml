@@ -1,7 +1,7 @@
 schema-version: 1
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 scope: cross-product
-version: "1.0"
+version: "1.1"
 human-description: Generate correct MATLAB code using Symbolic Math Toolbox for analytical solutions, equation solving, calculus, transforms, and code generation.
 matlab-release: ">=R2021a"
 required-tools:
@@ -10,6 +10,10 @@ required-tools:
 required-skills: []
 required-products:
   - Symbolic Math Toolbox
+optional-products:
+  - Control System Toolbox
+  - Partial Differential Equation Toolbox
+  - MATLAB Coder
 toolkit: matlab-agentic-toolkit
 
 # Copyright 2026 The MathWorks, Inc.

@@ -1,13 +1,9 @@
 # Multi-BWP Waveform Generation
 
-Generate waveforms with multiple bandwidth parts at different numerologies.
-This is the most complex configuration pattern because of interdependencies
-between SCS carriers, BWPs, and channel allocations.
-
 ## Key Constraints
 
-1. **Each BWP needs its own SCS carrier** at the matching subcarrier spacing
-2. **Each BWP must fit within its SCS carrier** (see BWP containment rule)
+1. **Each BWP needs an SCS carrier at its subcarrier spacing.** BWPs with the same SCS can share one carrier
+2. **Each BWP must fit within its SCS carrier** (see [BWP Must Fit Within SCS Carrier](critical-rules.md#bwp-must-fit-within-scs-carrier))
 3. **Channels in different BWPs must not overlap** in time-frequency resources
 4. **BWP IDs must be unique** across all bandwidth parts
 5. **CORESET is only needed in the BWP that carries PDCCH**
@@ -53,69 +49,24 @@ Containment must still hold in each carrier's own SCS units:
 indices**. A 30 kHz slot is half the duration of a 15 kHz slot, so
 `SlotAllocation = 0:2` on a 15 kHz BWP (0–3 ms) and `6:9` on a 30 kHz BWP
 (3–5 ms) are disjoint even though the raw index ranges look like they overlap.
+`Period` is also counted in the BWP's own slots. The default `Period` of 10 slots
+is 10 ms at 15 kHz but 5 ms at 30 kHz, so a 30 kHz channel left at the default
+repeats in the second half of the frame, and a `SlotAllocation` of 10 or more
+gives no PDSCH at all. For one allocation per 10 ms frame, set `Period` to the
+BWP's slots in 10 ms, `10*SCS/15`: 10, 20, 40 or 80 at 15, 30, 60 or 120 kHz. Set
+it on every channel you confine with `SlotAllocation` (the PDCCH and both PDSCHs),
+each at its own BWP's SCS, and use it as the first `CSIRSPeriod` value of a CSI-RS. The TDD and Hybrid blocks below leave `PDSCH{1}` at the
+default because their BWP 1 is 15 kHz. With another lowest SCS (for example
+`[30 60]`), set it there too.
 
-## Choosing a build approach (by release)
+## Build approach
 
-Independently of the separation strategy, there are three ways to *build* a
-dual-numerology layout. Prefer the highest one your release supports — each one
-lower is more manual and more error-prone.
-
-| Approach | Floor | Why |
-|----------|-------|-----|
-| **SCS-list constructor** `nrDLCarrierConfig("FR1", bw, [15 30])` | **R2026b+** | Builds both SCS carriers *and* both BWPs, sized to fill the channel. No manual sizing. |
-| **Seeded scalar constructor** — scalar constructor seeded with the **highest** SCS, then add the lower-SCS carrier manually | R2026a | The generator centers Point A on the highest-SCS carrier; letting the constructor own that carrier means you never fight the centering constraint. (R2026b+ has the SCS-list form above.) |
-| **Fully manual** — default-construct, then assign two `SCSCarriers` + two `BandwidthParts` | R2024b+ | The only route before R2026a. |
-
-**The centering constraint that dictates this ordering:** `nrWaveformGenerator`
-positions Point A so the **highest-SCS carrier is centered within the channel**,
-then requires guardbands. Hand-sizing carriers that ignore this raises
-*"ChannelBandwidth too small to fit all carriers."* The constructor forms solve
-it for you; the seeded scalar form sidesteps it by letting the constructor place
-the highest-SCS (hardest-to-place) carrier.
-
-Each build approach below leads with the **FDD** separation, then shows the
-**TDD** and **Hybrid** variants as short deltas.
-
-### Sizing and placing carriers by hand (seeded / manual builds)
-
-When you add a lower-SCS carrier yourself, don't invent RB counts or offsets.
-Two rules make every value legal and reproducible:
-
-**1. Look up `NSizeGrid` per numerology from the bandwidth table.** The maximum
-RB count for each SCS at a given channel bandwidth is tabulated — read it
-instead of guessing:
-
-```matlab
-T = nrDLCarrierConfig.FR1BandwidthTable;   % FR2BandwidthTable for FR2
-n15 = T{"15kHz","40MHz"};   % 216
-n30 = T{"30kHz","40MHz"};   % 106
-```
-
-A 30 kHz carrier at 40 MHz is 106 RB, not 108 — it must have an even RB count
-and can't perfectly match the 15 kHz carrier's width. Reading the table makes
-that fall out automatically.
-
-**2. Center each lower-SCS carrier on the highest-SCS carrier's Point A.** The
-generator fixes Point A on the highest-SCS carrier, so every other carrier's
-`NStartGrid` follows from it. This four-step rule gives the exact offsets the
-constructor would (and explains why the 30 kHz carrier lands at `NStartGrid = 1`
-above):
-
-1. **Point A → center**, in the highest carrier's RBs:
-   `pointA = NSizeGrid_high/2 + NStartGrid_high`.
-2. **Ideal start** of a lower carrier (`ratio = SCS_high / SCS_low`):
-   `NStartGrid_low = pointA*ratio − NSizeGrid_low/2`.
-3. **If that start is negative**, the low carrier can't fit around the current
-   Point A — shift the *high* carrier right by `ceil(|NStartGrid_low|/ratio)`,
-   recompute `pointA`, and redo step 2. (This is what nudges the 30 kHz carrier
-   to `NStartGrid = 1`.)
-4. **If the start is non-integer**, the carrier would straddle a guard band —
-   round it up (`ceil`) and drop one RB (`NSizeGrid_low − 1`).
-
-Set each BWP's `NStartBWP`/`NSizeBWP` to match its carrier (or a sub-range of
-it, for an FDD split).
-
----
+On R2026b and later, build both carriers and both BWPs with the SCS-list
+constructor below. On R2026a the SCS list errors (`Arrays have incompatible
+sizes for this operation`). On an older release, use
+[multi-bwp-pre-r2026b.md](multi-bwp-pre-r2026b.md) (seeded scalar
+constructor on R2026a, fully manual build on R2024b–R2025b), which also has the
+Point A centering rule for sizing carriers by hand.
 
 ## Preferred build (R2026b+): SCS-list constructor
 
@@ -156,7 +107,11 @@ cfg.PDSCH{2}.BandwidthPartID = 2;
 cfg.PDSCH{2}.PRBSet = 0:cfg.BandwidthParts{2}.NSizeBWP-1;
 
 % The constructor enables PDCCH on BWP1 by default; left as-is, its CORESET
-% sits in BWP1's sub-band and PDSCH{1} rate-matches around it.
+% sits in BWP1's sub-band and PDSCH{1} rate-matches around it. At 40 MHz it
+% fits BWP1's 108 RB. A BWP1 under 48 RB does not hold it (below 20 MHz at
+% [15 30], below 40 MHz at [30 60], 50 MHz at FR2 [60 120]), nor one under
+% 53 RB that starts off a 6-RB boundary: trim it with the CORESET fit snippet
+% in critical-rules.md.
 
 [waveform, info] = nrWaveformGenerator(cfg);
 ```
@@ -173,7 +128,7 @@ cfg = nrDLCarrierConfig("FR1", 40, [15 30]);   % BWPs keep full size (216 / 106 
 % would collide with BWP2's PDSCH. Confine it to BWP1's active window instead
 % of disabling it.
 cfg.PDCCH{1}.SlotAllocation = 0:2;
-cfg.PDCCH{1}.Period = [];            % do not repeat into BWP2's slots
+cfg.PDCCH{1}.Period = 10;            % once per 10 ms at 15 kHz, never in BWP2's slots
 
 cfg.PDSCH{2} = cfg.PDSCH{1};
 cfg.PDSCH{2}.Label = 'PDSCH2';
@@ -183,6 +138,11 @@ cfg.PDSCH{1}.SlotAllocation = 0:2;   % 15 kHz slots 0..2 = 0..3 ms
 cfg.PDSCH{2}.BandwidthPartID = 2;
 cfg.PDSCH{2}.PRBSet = 0:cfg.BandwidthParts{2}.NSizeBWP-1;
 cfg.PDSCH{2}.SlotAllocation = 6:9;   % 30 kHz slots 6..9 = 3..5 ms
+cfg.PDSCH{2}.Period = 20;            % 20 x 30 kHz slots = 10 ms, so no repeat at 8..10 ms
+
+% A CSI-RS on BWP1 spans BWP2's band too, so keep it in BWP1's window
+% (first value 10*SCS/15 at BWP1's SCS, 10 here):
+% cfg.CSIRS{1}.Enable = true; cfg.CSIRS{1}.CSIRSPeriod = [10 1];
 
 [waveform, info] = nrWaveformGenerator(cfg);
 ```
@@ -200,7 +160,7 @@ cfg.BandwidthParts{2}.NStartBWP = 40;   cfg.BandwidthParts{2}.NSizeBWP = 66;   %
 
 % Keep the default PDCCH out of BWP2's slots (see the TDD note on Period).
 cfg.PDCCH{1}.SlotAllocation = 0:2;
-cfg.PDCCH{1}.Period = [];
+cfg.PDCCH{1}.Period = 10;
 
 cfg.PDSCH{2} = cfg.PDSCH{1};
 cfg.PDSCH{2}.Label = 'PDSCH2';
@@ -210,149 +170,7 @@ cfg.PDSCH{1}.SlotAllocation = 0:2;
 cfg.PDSCH{2}.BandwidthPartID = 2;
 cfg.PDSCH{2}.PRBSet = 0:cfg.BandwidthParts{2}.NSizeBWP-1;
 cfg.PDSCH{2}.SlotAllocation = 6:9;
-
-[waveform, info] = nrWaveformGenerator(cfg);
-```
-
----
-
-## Seeded scalar constructor (R2026a): highest SCS in the constructor
-
-Below R2026b there is no SCS-list form, but you can still let the scalar
-constructor place the hardest carrier. **Seed it with the highest SCS**, then
-add the lower-SCS carrier and BWP manually around it. The example uses the
-**preferred FDD** separation; for TDD/Hybrid, size the BWPs full/partial as
-above and separate the PDSCHs in time instead.
-
-```matlab
-cfg = nrDLCarrierConfig('FR1', 40, 30);   % highest SCS -> stays Point-A centered
-
-% Size the 15 kHz carrier from the bandwidth table and place it with the
-% centering rule (see "Sizing and placing carriers by hand").
-n15   = nrDLCarrierConfig.FR1BandwidthTable{"15kHz","40MHz"};   % 216 RB
-c30   = cfg.SCSCarriers{1};                                     % 30 kHz, NStartGrid=0, 106 RB
-ratio = 30/15;
-
-% Center 15 kHz on the 30 kHz carrier's Point A.
-pointA   = c30.NSizeGrid/2 + c30.NStartGrid;
-nStart15 = pointA*ratio - n15/2;                 % ideal start: -2 (does not fit)
-
-% Step 3: negative start -> shift the 30 kHz carrier right, then recompute.
-NStartGrid30 = c30.NStartGrid;
-if nStart15 < 0
-    NStartGrid30 = max(NStartGrid30, ceil(abs(nStart15)/ratio));   % -> 1
-    pointA   = c30.NSizeGrid/2 + NStartGrid30;
-    nStart15 = pointA*ratio - n15/2;                               % -> 0
-end
-% Step 4: non-integer start -> round up and drop an RB (not needed here).
-nSize15 = n15;
-if floor(nStart15) ~= nStart15
-    nStart15 = ceil(nStart15);
-    nSize15  = nSize15 - 1;
-end
-cfg.SCSCarriers{1}.NStartGrid = NStartGrid30;    % apply the shift
-
-scs15 = nrSCSCarrierConfig;   % SubcarrierSpacing defaults to 15
-scs15.NStartGrid = nStart15;
-scs15.NSizeGrid  = nSize15;
-cfg.SCSCarriers{end+1} = scs15;
-
-% Matching 15 kHz BWP, sized to the lower half of the band (FDD).
-bwp15 = nrWavegenBWPConfig;   % SubcarrierSpacing defaults to 15
-bwp15.BandwidthPartID   = 2;
-bwp15.NStartBWP = scs15.NStartGrid;
-bwp15.NSizeBWP  = floor(scs15.NSizeGrid/2);
-cfg.BandwidthParts{end+1} = bwp15;
-
-% Shrink the 30 kHz BWP to the upper half (FDD).
-c30 = cfg.SCSCarriers{1};   % re-read: NStartGrid now reflects the shift
-cfg.BandwidthParts{1}.NStartBWP = c30.NStartGrid + floor(c30.NSizeGrid/2);
-cfg.BandwidthParts{1}.NSizeBWP  = (c30.NStartGrid + c30.NSizeGrid) - cfg.BandwidthParts{1}.NStartBWP;
-
-% PDSCH per BWP. FDD sub-bands don't overlap, so both run every slot — the
-% default SlotAllocation (0:9) already does this and needn't be restated.
-cfg.PDSCH{2} = cfg.PDSCH{1};
-cfg.PDSCH{2}.Label = 'PDSCH2';
-cfg.PDSCH{2}.RNTI = 2;
-cfg.PDSCH{1}.PRBSet = 0:cfg.BandwidthParts{1}.NSizeBWP-1;
-cfg.PDSCH{2}.BandwidthPartID = 2;
-cfg.PDSCH{2}.PRBSet = 0:bwp15.NSizeBWP-1;
-% PDCCH stays enabled on BWP1 (its default); PDSCH{1} rate-matches around it.
-
-[waveform, info] = nrWaveformGenerator(cfg);
-```
-
----
-
-## Fallback build (R2024b+): fully manual dual-carrier build
-
-When calculating offsets, remember that `NStartGrid` for the 30 kHz carrier
-is in units of 30 kHz RBs. Two 15 kHz RBs occupy the same bandwidth as one
-30 kHz RB.
-
-SCS carriers can overlap in frequency (both `NStartGrid = 0`) or be separated
-with `NStartGrid` offsets. The example below uses an offset layout and sizes the
-BWPs so they occupy different frequency bands — i.e. the **preferred FDD**
-separation. For TDD/Hybrid, size the BWPs full/partial and separate the PDSCHs
-in time.
-
-### Example: 40 MHz, Two BWPs (15 kHz + 30 kHz), FDD
-
-```matlab
-% Set only the properties this layout requires; FrequencyRange (FR1),
-% NCellID (1), NumSubframes (10), NStartGrid/NStartBWP (0), and CORESET
-% Duration (2) are left at their defaults rather than restated.
-cfg = nrDLCarrierConfig;
-cfg.ChannelBandwidth = 40;
-
-% SCS Carrier 1: 15 kHz, lower half (SubcarrierSpacing defaults to 15,
-% NStartGrid to 0 — neither is restated)
-scsC1 = nrSCSCarrierConfig;
-scsC1.NSizeGrid = 52;     % ~half of 40 MHz at 15 kHz (max 216)
-
-% SCS Carrier 2: 30 kHz, upper half
-scsC2 = nrSCSCarrierConfig;
-scsC2.SubcarrierSpacing = 30;
-scsC2.NStartGrid = 28;    % Offset so carriers occupy different frequency bands
-scsC2.NSizeGrid = 38;
-
-cfg.SCSCarriers = {scsC1, scsC2};
-
-% BWP 1: uses 15 kHz SCS carrier (BandwidthPartID defaults to 1,
-% SubcarrierSpacing to 15, NStartBWP to 0 — none is restated)
-bwp1 = nrWavegenBWPConfig;
-bwp1.NSizeBWP = 48;       % Fits within 52-RB carrier
-
-% BWP 2: uses 30 kHz SCS carrier
-bwp2 = nrWavegenBWPConfig;
-bwp2.BandwidthPartID = 2;
-bwp2.SubcarrierSpacing = 30;
-bwp2.NStartBWP = 28;      % Matches carrier NStartGrid
-bwp2.NSizeBWP = 34;       % Fits within 38-RB carrier
-
-cfg.BandwidthParts = {bwp1, bwp2};
-
-% CORESET on BWP 1 only — sized to fit (Duration left at its default of 2)
-cfg.CORESET{1}.FrequencyResources = ones(1,4);  % 24 RBs
-% PDCCH{1}.BandwidthPartID defaults to 1 (BWP 1) — no need to set it
-
-% PDSCH 1: BWP 1, starts after CORESET symbols. The two BWPs occupy different
-% frequency bands, so no time separation is needed — SlotAllocation stays at
-% its every-slot default on both.
-pdsch1 = nrWavegenPDSCHConfig;   % BandwidthPartID defaults to 1 (BWP 1)
-pdsch1.SymbolAllocation = [2 12];  % After 2-symbol CORESET
-pdsch1.PRBSet = 0:47;
-
-% PDSCH 2: BWP 2, full slot
-pdsch2 = nrWavegenPDSCHConfig;
-pdsch2.BandwidthPartID = 2;
-pdsch2.SymbolAllocation = [0 14];
-pdsch2.PRBSet = 0:33;
-
-cfg.PDSCH = {pdsch1, pdsch2};
-
-% SSBurst on BWP 1 (15 kHz carrier has 52 RBs >= 20). Case A is the 15 kHz
-% SSB pattern and is already the BlockPattern default — no need to set it.
+cfg.PDSCH{2}.Period = 20;            % one allocation per 10 ms frame at 30 kHz
 
 [waveform, info] = nrWaveformGenerator(cfg);
 ```
@@ -361,23 +179,16 @@ cfg.PDSCH = {pdsch1, pdsch2};
 
 ```matlab
 figure;
-tiledlayout(2, 1);
-
-nexttile;
-imagesc(abs(info.ResourceGrids(1).ResourceGridBWP(:,:,1)));
-axis xy;
-xlabel('OFDM Symbols');
-ylabel('Subcarriers');
-title('BWP 1 — 15 kHz SCS');
-colorbar;
-
-nexttile;
-imagesc(abs(info.ResourceGrids(2).ResourceGridBWP(:,:,1)));
-axis xy;
-xlabel('OFDM Symbols');
-ylabel('Subcarriers');
-title('BWP 2 — 30 kHz SCS');
-colorbar;
+tiledlayout(numel(info.ResourceGrids), 1);
+for k = 1:numel(info.ResourceGrids)   % one grid per BWP, in cfg.BandwidthParts order
+    nexttile;
+    imagesc(abs(info.ResourceGrids(k).ResourceGridBWP(:,:,1)));
+    axis xy;
+    xlabel('OFDM Symbols');
+    ylabel('Subcarriers');
+    title("BWP " + k + " — " + cfg.BandwidthParts{k}.SubcarrierSpacing + " kHz SCS");
+    colorbar;
+end
 ```
 
 ## Avoiding Channel Conflicts
@@ -402,5 +213,11 @@ co-located carriers **will** conflict unless separated in time or frequency.
 slot is half the duration of a 15 kHz slot, so `SlotAllocation = 0:2` on a
 15 kHz BWP (0–3 ms) and `SlotAllocation = 6:9` on a 30 kHz BWP (3–5 ms) are
 disjoint, even though the raw index ranges look like they might not be.
+`Period` counts the BWP's own slots too, so set it to `10*SCS/15` (20 at 30 kHz)
+for one allocation per 10 ms.
+
+----
 
 Copyright 2026 The MathWorks, Inc.
+
+----

@@ -78,7 +78,8 @@ Set a **relative-gap or time limit** and accept the best incumbent when a proven
 
 ---
 
-**Note:** Parallel evaluation (`UseParallel`) is already covered in `solver-tuning.md`. Expensive black-box handling (`surrogateopt`, `bayesopt`) and global-search methods (`MultiStart`, `GlobalSearch`) are also covered there. This file addresses levers that are NOT already in the solver tuning reference.
+For parallel evaluation (`UseParallel`), expensive black-box functions (`surrogateopt`, `bayesopt`) and global search (`MultiStart`, `GlobalSearch`), see [solver-tuning.md](solver-tuning.md).
 
----
+----
 Copyright 2026 The MathWorks, Inc.
+----

@@ -9,13 +9,13 @@ dependencies:
     default-version: latest
 
 mcp-server-extensions:
-  - name: matk-matlab-core
+  - name: matlab-agentic-toolkit
     server: matlab
     path: tools-catalog/matlab-core/tools.json
 
 matlab-packages:
-  - name: matk-matlab-core
-    source: <repo>/releases/download/<version>/matk-matlab-core.mltbx
+  - name: matlab-agentic-toolkit
+    source: <repo>/releases/download/<version>/matlab-agentic-toolkit.mltbx
 
 skill-groups:
   - name: matlab-core

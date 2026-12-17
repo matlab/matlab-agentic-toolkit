@@ -1,31 +1,4 @@
-# Test Models and Fixed Reference Channels
-
-Use `hNRReferenceWaveformGenerator` to generate standard-defined NR test model
-(TM) and fixed reference channel (FRC) waveforms. This is an example helper
-shipped with 5G Toolbox (see the
-[5G NR TM Waveform Generation](https://mathworks.com/help/5g/ug/5g-nr-tm-waveform-generation.html)
-example).
-
-## First: Make the Helper Available (Portable Setup)
-
-`hNRReferenceWaveformGenerator` is an **example helper**, not a core toolbox
-function, so it is not on the path by default. Bring it in with a portable,
-reproducible mechanism — **never a hardcoded absolute path** (no user home or
-release folder), and **do not** invent a namespaced name like
-`wirelessWaveformApp.internal.hNRReferenceWaveformGenerator`:
-
-```matlab
-[exDir, ~] = setupExample('5g/NRTestModelWaveformGenerationExample', fullfile(tempdir, 'tmfrc'));
-workDir = fullfile(tempdir, 'myTMWaveform');
-mkdir(workDir);
-copyfile(fullfile(exDir, '*'), workDir);
-cd(workDir);
-```
-
-`openExample('5g/NRTestModelWaveformGenerationExample')` also works, as does an
-`addpath` whose target is derived at runtime from `matlabroot`/`tempdir`/the
-`setupExample`/`openExample` return value. Only after this is the helper
-callable by its plain name.
+# Terrestrial Test Models and Fixed Reference Channels
 
 ## Basic Usage
 
@@ -37,16 +10,21 @@ wavegen = hNRReferenceWaveformGenerator(RC, BW, SCS, DM, NCELLID);
 | Argument | Description | Default |
 |----------|-------------|---------|
 | `RC` | Reference channel identifier (see tables below) | Required |
-| `BW` | Channel bandwidth: `'10MHz'`, `10`, or `"10MHz"` | 10 MHz (FR1), 100 MHz (FR2) |
-| `SCS` | Subcarrier spacing: `'15kHz'`, `15`, or `"15kHz"` | 15 kHz (FR1), 120 kHz (FR2) |
+| `BW` | Channel bandwidth: `'10MHz'`, `10`, or `"10MHz"` | Test models and DL FRCs: 10 MHz (FR1), 100 MHz (FR2). UL FRCs: their own TS 38.104 Annex A value (FR1 5 to 100 MHz, FR2 50 to 200 MHz) |
+| `SCS` | Subcarrier spacing: `'15kHz'`, `15`, or `"15kHz"` | Test models and DL FRCs: 15 kHz (FR1), 120 kHz (FR2). UL FRCs: their own Annex A value |
 | `DM` | Duplex mode: `'FDD'` or `'TDD'` | FDD (FR1), TDD (FR2) |
 | `NCELLID` | Physical cell ID | 1 (DL), 0 (UL) |
 
-The BW and SCS combination must be valid per the bandwidth table.
+The BW and SCS combination must be valid per
+`hNRReferenceWaveformGenerator.FR1BandwidthTable` (`FR2BandwidthTable` for FR2).
+The valid set depends on the release.
 
-`RC`, `BW`, and `SCS` are the arguments you normally supply. `DM` and
-`NCELLID` are optional — pass them only when the task specifies a particular
-duplex mode or cell ID. Restating their defaults (`'FDD'`, `1`) adds nothing:
+For a test model or DL FRC, `RC`, `BW` and `SCS` are the arguments you normally
+supply. A UL FRC (`G-FR1-...`, `G-FR2-...`) already has the bandwidth and SCS of
+its Annex A definition, so pass `BW` and `SCS` only when the task asks for
+other values. `DM` and `NCELLID` are optional — pass them only when the task
+specifies a particular duplex mode or cell ID. Restating their defaults (`'FDD'`,
+and `1` for DL or `0` for UL) adds nothing:
 
 ```matlab
 % Requested: model, bandwidth, SCS only
@@ -55,36 +33,50 @@ wavegen = hNRReferenceWaveformGenerator('NR-FR1-TM1.1', '10MHz', '15kHz');
 
 ## Valid FR1 Test Models
 
+The helper lists the identifiers of the installed release. The table says what
+each one is for:
+
+```matlab
+hNRReferenceWaveformGenerator.FR1TestModels
+```
+
 | Identifier | Description |
 |-----------|-------------|
-| `'NR-FR1-TM1.1'` | Full-band QPSK, single PDSCH |
-| `'NR-FR1-TM1.2'` | Full-band QPSK with boosted/deboosted PRBs |
-| `'NR-FR1-TM2'` | Full-band 64QAM |
-| `'NR-FR1-TM2a'` | Full-band 256QAM |
-| `'NR-FR1-TM2b'` | Full-band 1024QAM |
-| `'NR-FR1-TM3.1'` | Partial-band 16QAM |
-| `'NR-FR1-TM3.1a'` | Partial-band 16QAM, variant |
-| `'NR-FR1-TM3.1b'` | Partial-band 16QAM, variant |
-| `'NR-FR1-TM3.2'` | Partial-band 16QAM/QPSK |
-| `'NR-FR1-TM3.3'` | Partial-band QPSK |
+| `'NR-FR1-TM1.1'` | Full-band QPSK (output power, emissions, ACLR) |
+| `'NR-FR1-TM1.2'` | Full-band QPSK with boosted and deboosted PRBs (ACLR, emissions) |
+| `'NR-FR1-TM2'` | 64QAM on 1 PRB per PDSCH (power dynamics, 64QAM EVM at low power) |
+| `'NR-FR1-TM2a'` | 256QAM on 1 PRB per PDSCH |
+| `'NR-FR1-TM2b'` | 1024QAM on 1 PRB per PDSCH |
+| `'NR-FR1-TM3.1'` | Full-band 64QAM (64QAM EVM) |
+| `'NR-FR1-TM3.1a'` | Full-band 256QAM (256QAM EVM) |
+| `'NR-FR1-TM3.1b'` | Full-band 1024QAM (1024QAM EVM) |
+| `'NR-FR1-TM3.2'` | Full band, 16QAM on part of the PRBs and QPSK on the rest (16QAM EVM) |
+| `'NR-FR1-TM3.3'` | Full-band QPSK with boosted and deboosted PRBs (QPSK EVM) |
 
 ## Valid FR2 Test Models
+
+```matlab
+hNRReferenceWaveformGenerator.FR2TestModels
+```
 
 | Identifier | Description |
 |-----------|-------------|
 | `'NR-FR2-TM1.1'` | Full-band QPSK |
-| `'NR-FR2-TM2'` | Full-band 64QAM |
-| `'NR-FR2-TM2a'` | Full-band 256QAM |
-| `'NR-FR2-TM3.1'` | Partial-band 16QAM |
-| `'NR-FR2-TM3.1a'` | Partial-band 16QAM, variant |
+| `'NR-FR2-TM2'` | 64QAM on 1 PRB per PDSCH |
+| `'NR-FR2-TM2a'` | 256QAM on 1 PRB per PDSCH |
+| `'NR-FR2-TM3.1'` | Full-band 64QAM |
+| `'NR-FR2-TM3.1a'` | Full-band 256QAM |
 
 ## Valid DL Fixed Reference Channels
 
-**FR1:** `'DL-FRC-FR1-QPSK'`, `'DL-FRC-FR1-64QAM'`, `'DL-FRC-FR1-256QAM'`,
-`'DL-FRC-FR1-1024QAM'`
+These lists, like the test-model and UL FRC lists, work once the helper folder
+is on the path (after `copyExampleHelpers`). The names have the form
+`'DL-FRC-FR1-<modulation>'`, for example `'DL-FRC-FR1-64QAM'`:
 
-**FR2:** `'DL-FRC-FR2-QPSK'`, `'DL-FRC-FR2-16QAM'`, `'DL-FRC-FR2-64QAM'`,
-`'DL-FRC-FR2-256QAM'`
+```matlab
+hNRReferenceWaveformGenerator.FR1DownlinkFRC
+hNRReferenceWaveformGenerator.FR2DownlinkFRC
+```
 
 ## Valid UL Fixed Reference Channels
 
@@ -128,25 +120,34 @@ so all the same customization patterns apply.
 ## Output Structure
 
 ```matlab
-[waveform, waveinfo] = generateWaveform(wavegen);
+[waveform, waveinfo, info] = generateWaveform(wavegen);   % or generateWaveform(wavegen, numSubframes)
 ```
 
-| Field | Contents |
-|-------|----------|
+| Output and field | Contents |
+|------------------|----------|
 | `waveinfo.ResourceGridBWP` | Resource grid (subcarriers x symbols) |
 | `waveinfo.Info.SampleRate` | Waveform sample rate |
 | `waveinfo.Info.Nfft` | FFT size |
+| `info.ResourceGrids`, `info.WaveformResources` | The same fields as the `info` output of `nrWaveformGenerator` |
+| `info.ResourceGridSSBurst` | The SS burst grid (R2026a+). DL FRCs have the SS burst enabled. For TMs (SS burst off) it is empty, and UL FRCs do not have it, so check `isfield` and `~isempty` before plotting |
+
+For the plotting convention in SKILL.md (`info.ResourceGrids(k)` and the SS burst
+grid), take the **third** output. The default length is 10 ms for FDD and 20 ms
+for TDD. Pass `numSubframes` only when the task asks for another length.
 
 ## Common Mistakes
 
 - **Wrong model name format:** Use `'NR-FR1-TM1.1'` not `'FR1-TM1.1'` or
   `'TM1.1'`. The `NR-` prefix is required.
 - **Function does not exist:** If `hNRReferenceWaveformGenerator` is not found,
-  open the example first:
-  [5G NR TM Waveform Generation](https://mathworks.com/help/5g/ug/5g-nr-tm-waveform-generation.html).
-  This adds the helper to the MATLAB path.
+  `copyExampleHelpers` was not run on the script, or the script's first line
+  does not put `helpers/<example>/` on the path.
 - **Hallucinated alternatives:** `nrTMWaveformGenerator`, `h5gNRTMConfig`,
   `nrTestModel`, `nrRMCDL` do **not exist**. Only
   `hNRReferenceWaveformGenerator` is available.
 
+----
+
 Copyright 2026 The MathWorks, Inc.
+
+----

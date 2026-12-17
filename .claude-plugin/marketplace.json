@@ -85,7 +85,7 @@
     },
     {
       "name": "code-generation",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "description": "Embedded Coder, Fixed-Point Designer, GPU Coder, MATLAB Coder, MATLAB Test, and MATLAB Coder Support Package for PyTorch and LiteRT Models.",
       "author": {
         "name": "MathWorks"
@@ -181,7 +181,7 @@
     },
     {
       "name": "math-and-optimization",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "description": "Optimization Toolbox, Partial Differential Equation Toolbox, and Symbolic Math Toolbox.",
       "author": {
         "name": "MathWorks"
@@ -450,7 +450,7 @@
     },
     {
       "name": "wireless-communications",
-      "version": "0.7.1",
+      "version": "0.8.0",
       "description": "5G Toolbox, Bluetooth Toolbox, Communications Toolbox, Satellite Communications Toolbox, Wireless Network Toolbox, Wireless Testbench, WLAN Toolbox, 6G Exploration Library for 5G Toolbox, and Wireless Testbench Support Package for NI USRP Radios.",
       "author": {
         "name": "MathWorks"
@@ -469,6 +469,7 @@
         "gps",
         "galileo",
         "navic",
+        "qzss",
         "dvb-s2",
         "dvb-s2x",
         "dvb-rcs2",

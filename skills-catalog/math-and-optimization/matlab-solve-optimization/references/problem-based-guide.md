@@ -1,7 +1,5 @@
 # Problem-Based Optimization Guide
 
-Detailed reference for formulating optimization problems using `optimproblem`, `optimvar`, `optimexpr`, and `optimconstr`.
-
 Doc reference: https://www.mathworks.com/help/optim/problem-based-details.html
 
 ## Variable Declaration
@@ -157,5 +155,6 @@ Pass options: `[sol, fval] = solve(prob, x0, Options=opts);`
 
 For multi-start and multi-objective optimization with problem-based formulations, see [solver-tuning.md](solver-tuning.md).
 
----
+----
 Copyright 2026 The MathWorks, Inc.
+----

@@ -1,7 +1,5 @@
 # Improving Optimization Results
 
-Systematic debugging guide for failed or poor-quality optimization results.
-
 Doc reference: https://www.mathworks.com/help/optim/improving-results.html
 
 ## Debugging Workflow
@@ -18,9 +16,13 @@ When an optimization fails to converge or produces a poor solution, work through
 
 **Test for feasibility:**
 ```matlab
-% Problem-based
-infeas_at_x0 = infeasibility(prob.Constraints, x0);
-fprintf('Infeasibility at initial guess: %.3e\n', infeas_at_x0);
+% Problem-based: every named constraint in one call (> 0 means violated)
+val0 = evaluate(prob, x0);
+conNames = fieldnames(prob.Constraints);
+for i = 1:numel(conNames)
+    fprintf('Max violation of "%s" at initial guess: %.3e\n', conNames{i}, max([val0.(conNames{i})(:); 0]));
+end
+[~, sat0] = issatisfied(prob, x0);   % sat0 also shows which variable bounds x0 violates
 
 % Solver-based
 [c0, ceq0] = nonlcon(x0);
@@ -53,8 +55,23 @@ opts = optimoptions('fmincon', EnableFeasibilityMode=true, SubproblemAlgorithm="
 ```
 Confirm this option exists for the user's release with `optimoptions('fmincon')` before relying on it.
 
+**Find conflicting linear constraints with `findiis` (R2026b+):**
+When a problem with linear constraints or bounds is reported infeasible, `findiis` returns an Irreducible Infeasible Subset (IIS) — a minimal set of constraints and bounds that is infeasible, but becomes feasible if any one member is removed:
+```matlab
+[sol, fval, exitflag] = solve(prob);
+if exitflag < 0   % problem-based exitflag is an enumeration; do not compare to a string
+    is = findiis(prob);          % solver-based: findiis(A, b, Aeq, beq, lb, ub)
+    show(is)                     % lists the conflicting constraints and bounds
+end
+% is.Status is "Irreducible" (IIS found) or "Feasible"
+% Limit the search: findiis(prob, Options=optimoptions("findiis", MaxTime=10))
+```
+- `findiis` ignores nonlinear constraints and integer variables (it warns). For a MILP it analyzes the LP relaxation, so it can return `"Feasible"` even when the integer problem is infeasible.
+- `findiis` errors if the problem has no linear constraints — use the slack approach below for purely nonlinear constraints.
+- A problem can have several IISs. To restore feasibility, repeatedly call `findiis` and relax or remove one member until `is.Status == "Feasible"` — see [Investigate Linear Infeasibilities](https://www.mathworks.com/help/optim/ug/investigate-linear-infeasibilities.html). Ask the user which constraints may be relaxed before removing any.
+
 **Relaxation strategy (slack variables):**
-If constraints appear infeasible, find which group conflicts:
+For nonlinear constraints, or releases before R2026b, find which group conflicts:
 ```matlab
 % Add slack s >= 0 to each inequality, minimize sum(s)
 s = optimvar('s', nConstraints, 'LowerBound', 0);
@@ -201,8 +218,13 @@ problem = createOptimProblem('fmincon', 'objective', fun, 'x0', x0, ...
 For problem-based:
 ```matlab
 ms = MultiStart;
-[sol, fval] = solve(prob, x0, ms, 'MinNumStartPoints', 30);
+[sol, fval, exitflag, output] = solve(prob, x0, ms, 'MinNumStartPoints', 30);
+localMinima = output.local.sol;   % OptimizationValues array of distinct local minima
+fprintf('%d distinct minima; objectives:\n', numel(localMinima)); display(localMinima.Objective);
 ```
+The 5th output of `solve` is the Lagrange multipliers, not the local solutions — read them from `output.local.sol` (`.Objective`, `.x`). There is no `output.local.fval`. See solver-tuning.md "MultiStart and GlobalSearch" for custom start points.
+
+For curve fitting and other well-posed fits, first solve once from a data-informed initial guess. Add multi-start only if that fit is poor (large residuals, `exitflag <= 0`, parameters at bounds) or the user asks for it.
 
 **Global optimization:**
 If the problem has many local minima and you need a global solution:
@@ -335,7 +357,8 @@ Set a **relative-gap or time limit** and accept the best incumbent when a proven
 ```matlab
 options = optimoptions('intlinprog', ...
     RelativeGapTolerance=0.01, ...  % accept 1% gap
-    MaxTime=600);                    % or 10-minute cap
+    MaxTime=600);                    % or 10-minute cap (seconds)
+% R2026b+: MaxTime also accepts a duration, e.g. MaxTime=minutes(10)
 ```
 
 If the problem is MIQP/MINLP with no exact solver (`intlinprog` is linear-only), reformulate to MILP or switch to `ga`/`surrogateopt` (heuristic — report it as such).
@@ -364,5 +387,6 @@ When debugging a failed optimization:
 
 Work through this list systematically. Most convergence issues fall into the first three categories.
 
----
+----
 Copyright 2026 The MathWorks, Inc.
+----

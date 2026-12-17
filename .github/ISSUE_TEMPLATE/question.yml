@@ -43,6 +43,7 @@ body:
         - GitHub Copilot
         - Codex
         - Amp
+        - OpenCode
         - Gemini CLI
         - Other
     validations:

@@ -4,19 +4,19 @@ description: >
   Generate correct MATLAB code using the Symbolic Math Toolbox. Use when the user
   asks for symbolic computations, analytical solutions, symbolic differentiation/integration,
   equation solving, or converting symbolic results to numeric MATLAB functions. Also use
-  when converting differential equations to transfer functions or state-space form, extracting
+  when converting differential equations to transfer functions or state-space form, solving
+  differential-algebraic equations (DAEs) or recurrence relations, extracting
   PDE coefficients (pdeCoefficients), symbolic-to-C code generation (matlabFunction + codegen),
   symbolic matrix variables (symmatrix), physical units and constants (symunit, newUnit),
-  or rewriting/combining algebraic expressions (rewrite, combine).
+  rewriting/combining algebraic expressions (rewrite, combine), or targeted pattern
+  substitution (subs with Wildcards and Condition).
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "1.0"
+  version: "1.1"
 ---
 
 # MATLAB Symbolic Math Toolbox
-
-This skill provides guidelines, correct syntax, and common patterns for generating MATLAB® code that uses Symbolic Math Toolbox.
 
 ## When to Use This Skill
 
@@ -27,9 +27,9 @@ This skill provides guidelines, correct syntax, and common patterns for generati
 - Deriving transfer functions or state-space equations from differential equations
 - Displaying or plotting symbolic expressions
 - Using variable precision arithmetic (VPA)
-- Generating MATLAB functions, Simulink function blocks, Simscape equations, and C code from symbolic expressions
+- Generating MATLAB functions from symbolic expressions
 - Extracting PDE coefficients for use with PDE Toolbox
-- Converting symbolic expressions to C code or standalone executables
+- Converting symbolic expressions to C code with `matlabFunction` and a basic `codegen` call
 - Matrix-level (atomic, textbook-style) symbolic linear algebra with `symmatrix`
 - Using physical units or constants in symbolic computations with `symunit`
 - Rewriting or combining algebraic expressions into specific forms
@@ -41,14 +41,17 @@ This skill provides guidelines, correct syntax, and common patterns for generati
 - Image processing, signal processing, or other toolbox-specific workflows that don't involve symbolic math
 - String manipulation or file I/O operations
 - When the user explicitly asks for numeric approximations only (use `double` or numeric solvers directly)
-- PDE Toolbox mesh generation, boundary conditions, or solving (downstream of coefficient extraction)
 - Numeric linear algebra (use standard MATLAB matrix operations)
+- Configuring, verifying, or tuning MATLAB Coder output (`coder.config` properties, input types, SIL, codegen errors) — write the `.m` file here with `matlabFunction`, then use `matlab-generate-code`
+- Estimating a transfer function or state-space model from measured data — use `matlab-identify-linear-system`
+- Physics-based FEA with `femodel` — use `matlab-solve-pde`. Coefficient-form PDEs from `pdeCoefficients` stay here (`references/extract-pde-coefficients.md`)
+- Numerical optimization (`fmincon`, `optimproblem`) — use `matlab-solve-optimization`; derive analytic gradients here first if needed
 
 ## Critical Rules
 
 ### 1. NEVER Pass Strings or Character Vectors to Symbolic Functions
 
-**WRONG (deprecated — warns today, errors in a future release; the single `=` in `solve` errors now):**
+**WRONG (`solve` with string input errors now; `dsolve` warns and will error in a future release):**
 ```matlab
 solve('x^2 + 2*x - 3 = 0')
 dsolve('Dy = -a*y')
@@ -139,21 +142,86 @@ f_val = subs(f, x, 2);    % Assign the result
 
 ### 5. Do Not Wrap Numeric Literals in `sym()` Inside Symbolic Expressions
 
-AI tools frequently over-wrap every numeric literal in `sym()`.
-When any operand in an arithmetic expression is symbolic, MATLAB automatically promotes all numeric literals in that expression to symbolic. Wrapping literals in `sym()` adds clutter and can cause errors.
-**When you DO need `sym()`:** Only when creating a standalone symbolic number with NO symbolic variables present in the expression.
+Do not wrap every numeric literal in `sym()`.
+MATLAB promotes numeric operands when an operation involves a symbolic value.
+Wholly numeric subexpressions are evaluated as doubles first, which can lose
+exactness. Make a constant symbolic inside such a subexpression when needed.
+**When you DO need `sym()`:** Create a standalone symbolic number, or preserve
+exactness in an otherwise numeric subexpression. Avoid wrapping every literal
+next to a symbolic operand.
 
 ```matlab
 % No symbolic variable involved — sym() IS needed:
-half = sym(1/2);                % Exact 1/2, not 0.5 double
 half = sym(1)/2;                % Exact 1/2, declaring sym(1) promotes all numeric literals to symbolic
 piExact = sym(pi);              % Exact π, not 3.14159...
 
-% Symbolic variable already present — sym() is NOT needed:
+% Numeric operands next to a symbolic value are promoted:
 syms x
 f = x/2 + 1/3;                 % Automatically exact: x/2 + 1/3
-g = exp(-x^2/2) / sqrt(2*pi);  % All literals promoted by x
+% The denominator is wholly numeric until pi is made symbolic:
+g = exp(-x^2/2) / sqrt(2*sym(pi));  % Keep pi exact inside the denominator
 ```
+
+### 6. Avoid Expression Swell — Keep Symbolic Only As Long As Needed
+
+Symbolic results can grow explosively when a computation is carried further than
+necessary. Keep expressions symbolic only while the symbolic form is the goal;
+once the remaining unknowns are numeric, switch to a numeric path. Substitute
+numbers early, expand late, and never build a large intermediate you are about to
+discard.
+
+Most common traps and their fixes:
+
+```matlab
+% Solve A*x = b: solve the system directly — the inverse has up to n! terms/entry.
+x = A\b;                       % or linsolve(A, b); never form inv(A) for just x
+
+% Eigenvalues of a large/parametric matrix: substitute numbers, then numeric eig.
+ev = eig(double(subs(A, symvar(A), vals)));   % never root the characteristic poly symbolically
+
+% Value of f at a large expression g: collapse g to a number, substitute last.
+val = double(subs(f, x, gVal));    % gVal is numeric, not a big symbolic expression
+```
+
+For matrices with all-numeric entries, keep them numeric (do not wrap in `sym`).
+For parameter sweeps, set up symbolically, convert once with `matlabFunction`,
+then loop numerically. **Before working with matrices larger than 3×3, parameter
+sweeps, or substituting/expanding large expressions, read
+`references/avoid-expression-swell.md`** (eigenvalues across sweeps, substituting
+late, expanding only when needed, decision guide).
+
+### 7. `sympref` Settings Persist Across MATLAB Sessions
+
+`sympref` changes (`HeavisideAtOrigin`, `FourierParameters`, `FloatingPointOutput`, ...) are saved in
+the user's settings and silently change later results, even in new sessions. Save the old value and
+restore it explicitly — `onCleanup` only fires when a *function* exits, not at the end of a script.
+
+```matlab
+oldH = sympref('HeavisideAtOrigin', 1);   % returns the previous value
+u = heaviside(sym([-1 0 1]));             % [0, 1, 1]
+sympref('HeavisideAtOrigin', oldH);       % restore before the script ends
+```
+
+Before transforms, check `sympref()` for non-default values left by earlier work
+(e.g. `FourierParameters` default is `[1, -1]`).
+
+### 8. Graphics and Animation in MATLAB MCP Sessions
+
+`fanimator` alone creates an animation — play or export it
+only on request, and wrap the call (`evalc('writeAnimation(fig, gifFile)')`), because
+`playAnimation`/`writeAnimation` otherwise corrupt the MCP output stream.
+`writeAnimation`, `playAnimation` and `animationToFrame` take the figure (`fig = figure`),
+not the `Animator` object `fanimator` returns. Figures can be closed between MCP calls, so
+check the animation in the same call that creates it (`findall(fig, 'Type', 'animator')`);
+guard later use with `if isgraphics(fig), close(fig); end`.
+
+If displaying a symbolic value fails in an MCP call (`Unable to resolve the name 'jupyter.Idler'`
+or `Dot indexing is not supported for variables of type double`, seen on R2026b prerelease builds),
+the computation is fine: print it as text with `fprintf('%s\n', strtrim(evalc('disp(expr)')))`.
+
+### 9. Deliver the Toolbox Result — Do Not Re-type It
+
+Give the user the expression or function the toolbox produced (the `dsolve`/`int`/`simplify` result, the `matlabFunction` output, the `fanimator` animation) — never a re-typed formula, hand-written function file or frame loop, not even for readability; tidy it with `simplify`/`rewrite` instead.
 
 ## Core Workflow Patterns
 
@@ -197,6 +265,30 @@ sol = solve(x^2 - 5*x + 6 == 0, x);   % Returns [2; 3]
 
 % Numerical solutions when analytic not possible
 solN = vpasolve(x^5 - 3*x^4 + x - 1 == 0, x);
+```
+
+### Solving Recurrence Relations (R2026a+)
+
+Use `solveRecurrence` — not `ztrans`/`iztrans` or hand-derived characteristic roots. If the result is
+returned unevaluated (still contains `solveRecurrence(`), fall back to the z-transform. Without initial
+conditions, check that an order-k recurrence returns k free constants (`C1`, ..., `Ck`): for second-order
+inhomogeneous recurrences `solveRecurrence` can drop homogeneous terms (e.g. `n/2 + 3/4` for
+`a(n+2) == 5*a(n+1) - 6*a(n) + n`). Then use the fallback below with symbolic initial values.
+To guard older releases use `isMATLABReleaseOlderThan("R2026a")` — `exist('solveRecurrence')` returns 0 even
+when it is available, because it is a `sym` method.
+
+```matlab
+syms a(n)
+sol = solveRecurrence(a(n+2) == 5*a(n+1) - 6*a(n), a(n), [a(0) == 1, a(1) == 4]);  % 2*3^n - 2^n
+
+% Fallback when solveRecurrence returns unevaluated (e.g. some inhomogeneous cases)
+syms c(n) z Cz
+sol2 = solveRecurrence(c(n+2) == 3*c(n+1) - 2*c(n) + n, c(n), [c(0) == 0, c(1) == 1]);
+if contains(string(sol2), "solveRecurrence(")
+    eqZ = ztrans(c(n+2) - 3*c(n+1) + 2*c(n) - n, n, z);
+    eqZ = subs(eqZ, [ztrans(c(n), n, z), c(0), c(1)], [Cz, 0, 1]);
+    sol2 = simplify(iztrans(solve(eqZ, Cz), z, n));
+end
 ```
 
 ### Calculus
@@ -245,14 +337,18 @@ A = [a b; c d];
 % Determinant
 det(A)                   % a*d - b*c
 
-% Inverse
+% Inverse (fine for small matrices); to solve A*x = b use backslash (Rule 6)
 inv(A)                   % Symbolic inverse
+syms u v
+x = A\[u; v];            % or linsolve(A, [u; v]); avoids building inv(A)
 
-% Eigenvalues and eigenvectors
+% Eigenvalues — fine for a small symbolic matrix (2x2, simple 3x3);
+% larger or parametric matrices: numeric eig (Rule 6)
 [V, D] = eig(A)
 
-% Characteristic polynomial
-charpoly = det(A - sym('lambda')*eye(2))
+% Characteristic polynomial — use charpoly (compact and direct).
+syms lambda
+p = charpoly(A, lambda)
 
 % Jacobian of a coordinate change
 syms r(t) phi(t) theta(t);  % polar coordinates that are a function of time
@@ -262,61 +358,41 @@ jacobian(R,[r,phi,theta])
 
 ## Application Patterns
 
-For detailed workflows, see the reference files below. Read the relevant file when the user's task matches:
+Read a reference **before writing code** when the task matches its trigger:
 
-- **`references/simplification-and-polynomials.md`** — `simplify`/`expand`/`factor`/`collect`/`partfrac`/`rewrite`, `sym2poly` vs `coeffs`, variable-precision arithmetic (VPA)
-- **`references/control-systems.md`** — Deriving transfer functions from ODEs, `tf`/`ss` derivation from first principles, Laplace/Fourier/Z-transform, Bode plots from symbolic models
-- **`references/ode-solving.md`** — `dsolve` syntax, `odeToVectorField` + `matlabFunction` + `ode45` pipeline, parameterized ODE solving
-- **`references/plotting-and-display.md`** — `fplot`/`fsurf`/`fmesh`/`fcontour`/`fimplicit`/`fanimator` family, `disp()` vs `pretty()`, symbolic plotting best practices
-- **`references/matlabFunction-patterns.md`** — Converting symbolic expressions to function handles/files, `'Vars'`/`'Optimize'`/`'File'` options, piecewise handling, critical error-prevention rules
-- **`references/extract-pde-coefficients.md`** — `pdeCoefficients` workflow for extracting PDE Toolbox coefficients, `pdeCoefficientsToDouble`, systems of PDEs
-- **`references/symbolic-to-c-code.md`** — `matlabFunction(..., 'File', ...)` + `codegen` pipeline for C/C++ generation, when to use `ccode` vs full pipeline
-- **`references/symmatrix-workflow.md`** — Atomic symbolic matrices with `symmatrix`, `symmatrix2sym` conversion, `symfunmatrix`, supported vs unsupported operations
-- **`references/symunit-workflow.md`** — Physical units/constants via `symunit`, `newUnit`/`removeUnit`, correct constant names (`u.hc`, `u.c_0`), unit conversion
-- **`references/rewrite-combine-expressions.md`** — Valid targets for `rewrite` and `combine`, `IgnoreAnalyticConstraints` for log combination, when to use which function
+- **`references/dae-workflow.md`** — the model has algebraic constraints (DAE, constrained mechanics, circuits): index reduction, `decic`, and the error each misuse produces
+- **`references/ode-solving.md`** — a symbolic ODE must be simulated numerically (no closed form, nonlinear, or parameterized), or `dsolve` returns complex/unwieldy forms
+- **`references/control-systems.md`** — a transfer function or state-space model is derived from an ODE, or initial conditions enter a Laplace transform
+- **`references/extract-pde-coefficients.md`** — a symbolic PDE goes to PDE Toolbox, especially with space-dependent coefficients (`pdeCoefficientsToDouble` pitfall)
+- **`references/matlabFunction-patterns.md`** — generating a function from piecewise expressions, with grouped/vector inputs, or as a file (`'Vars'` must list every free symbol; file functions take scalar inputs)
+- **`references/symbolic-to-c-code.md`** — C/C++ or MEX from a symbolic expression (`codegen -args` must match the generated signature)
+- **`references/symmatrix-workflow.md`** — any work with whole-matrix symbols (`.'` vs `'`, `gradient` vs `diff` layout, which functions need `symmatrix2sym`)
+- **`references/symunit-workflow.md`** — physical constants, custom units, or unit conversion (exact constant names; `u.kB` is the kilobit)
+- **`references/plotting-and-display.md`** — plotting or animating symbolic expressions, or typesetting results in Live Scripts
+- **`references/avoid-expression-swell.md`** — matrices larger than 3×3, parameter sweeps, or an expression that is growing large
+- **`references/rewrite-combine-expressions.md`** — the *whole* expression must take a specific target form (valid `rewrite`/`combine` targets, log combination)
+- **`references/pattern-substitution.md`** — a result must take a target form that `simplify`/`rewrite` cannot produce (e.g. Airy → Bessel functions, sum-to-product), or only *part* of an expression may change: apply an identity where its form appears, rewrite some function calls, replace subexpressions that meet a condition, or use a custom identity (`subs(..., Wildcards=..., Condition=...)`, R2026b+)
+- **`references/simplification-and-polynomials.md`** — polynomial coefficients (`sym2poly` vs `coeffs`), a specific simplification strategy, or more than double precision (VPA from strings)
 
 ## Common Mistakes and Fixes
 
+Rules 1–9 and the patterns above are not repeated here.
+
 | Mistake | Fix |
 |---------|-----|
-| `solve('x^2=1')` | `syms x; solve(x^2 == 1, x)` |
-| `dsolve('Dy = y')` | `syms y(t); dsolve(diff(y,t) == y)` |
-| `subs(f,x,2)` without assigning | `f = subs(f,x,2)` |
-| Attempting to clear assumptions with the `clear` command | `syms x` or `assume(x,'clear')` — only these reset the symbolic engine |
-| Using `syms` inside a function | Use `x = sym('x')` inside functions |
-| Manually extracting PDE coefficients by inspection | Use `pdeCoefficients(pdeeq, u)` |
-| Computing Laplacian as sum of second derivatives | Use `laplacian(f, vars)` |
-| Using `ccode()` and manually building C files | Use `matlabFunction(..., 'File', ...)` then `codegen` |
-| Using `sym('A', [n n])` for matrix-level algebra | Use `symmatrix('A', [n n])` |
-| Hard-coding physical constants as numbers | Use `u = symunit; u.hc; u.c_0; u.m_e` |
-| Using `combine(expr, 'power')` | Invalid target — valid: `'atan'`, `'exp'`, `'gamma'`, `'int'`, `'log'`, `'sincos'`, `'sinhcosh'` |
 | Computing gradient/Hessian/Jacobian/Laplacian/divergence/curl manually with `diff` | Use `gradient`, `hessian`, `jacobian`, `laplacian`, `divergence`, `curl` |
-| Manually building numeric arrays to plot a symbolic expression | Use `fplot(f, [a b])`, `fsurf`, `fmesh`, `fcontour`, or `fanimator` — they accept symbolic directly |
-| Adding `'Optimize'` to `matlabFunction` for a function handle | For handles: `matlabFunction(expr, 'Vars', {...})` — nothing else needed. `'Optimize'` is only for `'File'` output |
-| Keeping everything symbolic for a parametric sweep | Convert to numeric: use `matlabFunction` then loop, or `subs`+`double` in a loop |
+| Hand-typing a textbook formula because the `dsolve`/`int` result looks ugly | Keep the toolbox result: assumptions + `simplify(sol, 'Criterion', 'preferReal', 'Steps', 50)`; example in `references/ode-solving.md` |
+| Manually extracting PDE coefficients by inspection | `pdeCoefficients(pdeeq, u)` — read `references/extract-pde-coefficients.md` |
+| Hand-derived index reduction or consistent initial conditions for a DAE | `reduceDAEToODE`/`reduceDAEIndex` and `decic` — read `references/dae-workflow.md` |
+| Using `ccode()` and manually building C files | `matlabFunction(..., 'File', ...)` then `codegen` — read `references/symbolic-to-c-code.md` |
+| Adding `'Optimize'` to `matlabFunction` for a function handle | For handles only `'Vars'`; `'Optimize'` requires `'File'` — read `references/matlabFunction-patterns.md` |
+| `sym('A', [n n])` for matrix-level algebra; `matlabFunction`/`symvar`/`double` on a `symmatrix` | `symmatrix('A', [n n])`; `symmatrix2sym` first — read `references/symmatrix-workflow.md` |
+| Hard-coding or guessing physical constant names | Use `symunit` constants — read `references/symunit-workflow.md` for the exact names |
+| Inventing a `combine`/`rewrite` target (e.g. `'power'`) | Only listed targets are valid — read `references/rewrite-combine-expressions.md` |
+| `simplify`/`rewrite` on the whole expression, or a hand-written `children`/`isSymType` recursion, when only some subexpressions should change | Pattern `subs` with `Wildcards` (R2026b+) — read `references/pattern-substitution.md` |
+| Manually building numeric arrays to plot a symbolic expression | `fplot`, `fsurf`, `fimplicit`, `fanimator` accept symbolic input — read `references/plotting-and-display.md` |
 
 See also: application-specific mistakes in each reference file.
-
-## Conventions for Modern Features
-
-- Use `gradient`, `hessian`, `jacobian`, `laplacian`, `divergence`, and `curl` when computing these standard vector calculus objects — do not manually assemble them from `diff` calls
-- Prefer `pdeCoefficients()` for extracting PDE Toolbox coefficients when the PDE is in a supported form
-- Prefer physical constants from `symunit` (e.g., `u.hc`, `u.c_0`) when available; hard-code only if the constant is not in the symunit catalog
-- Use `symmatrix` when the user asks for atomic/textbook-style matrices
-- Never pass an invalid target to `combine` or `rewrite` — consult the reference for valid targets
-
-## Checklist Before Generating Symbolic Code
-
-- [ ] Using `syms` (not string-based `sym('...')`) for variable creation in scripts
-- [ ] Using `==` for equations, not `=`
-- [ ] Using `diff(y, t, n)` for derivatives, not `D` notation
-- [ ] Using `gradient`, `hessian`, `jacobian`, `laplacian`, `divergence`, `curl` instead of manual `diff` when computing these objects
-- [ ] Specifying the independent variable explicitly in `diff`, `int`, `laplace`
-- [ ] Assigning `subs(...)` output to a variable
-- [ ] NOT wrapping numeric literals in `sym()` when a symbolic variable is already in the expression
-- [ ] Setting assumptions with `assume`/`assumeAlso`, clearing with `syms x` or `assume(x,'clear')`
-- [ ] Using `fplot`/`fsurf`/`fanimator` for symbolic plots (they accept symbolic expressions directly)
-- [ ] For parametric sweeps: converting to numeric (`matlabFunction` or `subs`+`double` in a loop)
 
 ## Troubleshooting
 
@@ -325,12 +401,10 @@ See also: application-specific mistakes in each reference file.
 - **Try**: `solve(eqn, x, 'ReturnConditions', true)` to see conditions on solutions.
 - **Try**: `vpasolve` for numeric solutions when no closed form exists.
 
-**Issue**: Stale assumptions causing wrong results
-- **Fix**: Add `syms <varname>` at the top of your script to clear assumptions.
-- **Nuclear option**: `reset(symengine)` clears everything.
-
 See also: application-specific troubleshooting in each reference file.
 
 ----
 
 Copyright 2026 The MathWorks, Inc.
+
+----

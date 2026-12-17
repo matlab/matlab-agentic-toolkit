@@ -1,9 +1,7 @@
 # API Reference
 
-Canonical function/class names and the output structure for
-`nrWaveformGenerator`. If you need to verify property names, check valid values
-for a config object, or look up parameters not covered here, consult the online
-documentation links in [documentation-links.md](documentation-links.md).
+For a property, value, or object not listed here, run `help <objectName>`; for
+web pages, see [documentation-links.md](documentation-links.md).
 
 ## Key Functions
 
@@ -28,9 +26,10 @@ documentation links in [documentation-links.md](documentation-links.md).
 | `openInGenerator` | Open config in 5G Waveform Generator app |
 
 **DM-RS power note:** `Power` and `DMRSPower` (dB) are optional. `DMRSPower` is
-DM-RS power relative to data REs; per TS 38.214 Table 4.1-1 it is boosted 0, 3,
-or 4.77 dB for 1, 2, or 3 CDM groups without data (R2026b+ applies this
-automatically when `DMRSPower = []`).
+the DM-RS power relative to the data REs. Its default is 0, so there is no boost.
+On R2026b+, `DMRSPower = []` applies the boost of TS 38.214 Table 4.1-1 (PDSCH)
+or Table 6.2.2-1 (PUSCH): 0, 3 or 4.77 dB for 1, 2 or 3 CDM groups without data.
+Before R2026b, `[]` errors. Set it only when the task asks for the boost.
 
 ## Do Not Mix API Levels
 
@@ -56,14 +55,22 @@ channel multiplexing, power scaling, and OFDM modulation correctly.
 | `waveform` | Complex time-domain samples (N x P, P = antennas) |
 | `info.ResourceGrids(k).ResourceGridBWP` | Grid sized to BWP (NSizeBWP*12 subcarriers) |
 | `info.ResourceGrids(k).ResourceGridInCarrier` | Grid sized to full carrier |
-| `info.ResourceGrids(k).Info.SampleRate` | Waveform sample rate |
-| `info.ResourceGridSSBurst.ResourceGrid` | SSB grid (DL only) |
-| `info.WaveformResources.PDSCH` | Per-slot PDSCH resources (indices, symbols) |
+| `info.ResourceGridSSBurst.ResourceGrid` | SSB grid (DL only, R2026a+). Before R2026a there is no SS burst grid in `info` |
 
 **There is no field called `ResourceGrid` in `info.ResourceGrids`.** Use
 `ResourceGridBWP` or `ResourceGridInCarrier`.
 
-For `hNRReferenceWaveformGenerator`, `[waveform, waveinfo] = generateWaveform(wavegen)`
+For the other fields, such as `info.ResourceGrids(k).Info.SampleRate` and
+`info.WaveformResources`, see the `nrWaveformGenerator` reference page
+(`ref/nrwaveformgenerator.html` in [documentation-links.md](documentation-links.md)).
+
+For `hNRReferenceWaveformGenerator`, `[waveform, waveinfo, info] = generateWaveform(wavegen)`
 returns the grid in `waveinfo.ResourceGridBWP` and the rate in `waveinfo.Info.SampleRate`.
+The third output `info` has `ResourceGrids` and, from R2026a, `ResourceGridSSBurst`
+(empty for TMs, absent for UL FRCs).
+
+----
 
 Copyright 2026 The MathWorks, Inc.
+
+----

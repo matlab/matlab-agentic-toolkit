@@ -1,6 +1,6 @@
 # Control Systems Patterns
 
-Reference patterns for deriving transfer functions, converting to state-space, and performing Laplace-domain analysis with Symbolic Math Toolbox. All patterns require numeric conversion before passing to Control System Toolbox functions (`tf`, `ss`, `bode`).
+Convert symbolic coefficients to numeric (`double`, `sym2poly`) before passing them to Control System Toolbox functions (`tf`, `ss`, `bode`).
 
 ## Transforms
 
@@ -98,18 +98,21 @@ sys_tf = tf(sym2poly(n), sym2poly(d));
 sys_ss = ss(sys_tf);  % Converts to state-space
 [A, B, C, D] = ssdata(sys_ss);
 
-% Method 2: Use symbolic ODE + odeToVectorField
-syms y(t) u(t)
-Dy = diff(y,t);
-D2y = diff(y,t,2);
-D3y = diff(y,t,3);
-DEq = D3y + 6*D2y + 11*Dy + 6*y == 6*u;
-
-[V, Subs] = odeToVectorField(DEq);
-% V contains the right-hand sides of the first-order system
-% Subs shows the substitution variables
-% From V, you can read off the A and B matrices for linear systems
+% Method 2: state equations from the ODE, with the physical states x1 = y, x2 = y', x3 = y''
+syms y(t) u a
+X = sym('x', [3 1]);
+DEq = diff(y,t,3) + 6*diff(y,t,2) + 11*diff(y,t) + 6*y == 6*u;
+e = subs(DEq, [diff(y,t,3), diff(y,t,2), diff(y,t), y], [a, X(3), X(2), X(1)]);
+f = [X(2); X(3); solve(e, a)];          % x' = f(x, u)
+A = double(jacobian(f, X));             % [0 1 0; 0 0 1; -6 -11 -6]
+B = double(jacobian(f, u));             % [0; 0; 6]
+C = [1 0 0]; D = 0;
+sys_phys = ss(A, B, C, D);
 ```
+
+Method 1 returns a valid model, but in a different state basis (here `A = [-6 -2.75 -1.5; 4 0 0;
+0 1 0]`). When the states must be y, y', ... (physical states, initial conditions, state
+feedback), use Method 2. Do not type A and B in from the ODE coefficients.
 
 ## Laplace Transform for Control Systems Analysis
 
@@ -180,10 +183,6 @@ y_sol = simplify(y_sol)
 | `laplace(ode)` with initial conditions | `laplace` does not accept ICs; use `subs` after |
 | `tf(sym_num, sym_den)` | `tf` does not accept symbolic; convert with `sym2poly` first |
 
-## Checklist
-
-- [ ] Converting symbolic to numeric (`double`, `sym2poly`, `matlabFunction`) before passing to Control System Toolbox functions (`tf`, `ss`, `bode`)
-
 ## Troubleshooting
 
 **Issue**: `laplace` returns unevaluated `laplace(...)` in the output
@@ -193,3 +192,5 @@ y_sol = simplify(y_sol)
 ----
 
 Copyright 2026 The MathWorks, Inc.
+
+----

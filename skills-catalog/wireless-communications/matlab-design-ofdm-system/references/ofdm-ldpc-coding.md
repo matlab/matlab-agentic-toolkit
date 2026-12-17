@@ -39,7 +39,7 @@ ldpcDecoderConfig(BlockLength=648, CodeRate=1/2)  % Name-Value pairs
 
 | MATLAB Version | How to Create the Parity Check Matrix |
 |----------------|--------------------------------------|
-| **R2025a+** | `H = ldpcPCM(N, K)` — generic, any block length and rate. Preferred. |
+| **R2025a and later** | `H = ldpcPCM(N, K)` — rate-1/2 only, three sizes: N ∈ {648, 1296, 1944} with K = N/2. For other rates/sizes, use `ldpcQuasiCyclicMatrix`. |
 | **R2021b–R2024b** | `H = ldpcQuasiCyclicMatrix(blockSize, P)` — pass a subblock size and prototype matrix `P`. See the `ldpcQuasiCyclicMatrix` doc examples for IEEE 802.11 prototype matrices at various rates. |
 
 Once you have `H`, the workflow is identical on all versions:
@@ -50,7 +50,7 @@ coded  = ldpcEncode(msg, encCfg);
 decoded = ldpcDecode(llr, decCfg, maxIter);
 ```
 
-**Example (R2021b+, rate 3/4, block 648, from `ldpcQuasiCyclicMatrix` doc):**
+**Example (R2021b and later, rate 3/4, block 648, from `ldpcQuasiCyclicMatrix` doc):**
 ```matlab
 P = [16 17 22 24  9  3 14 -1  4  2  7 -1 26 -1  2 -1 21 -1  1  0 -1 -1 -1 -1
      25 12 12  3  3 26  6 21 -1 15 22 -1 15 -1  4 -1 -1 16 -1  0  0 -1 -1 -1
@@ -221,6 +221,6 @@ end
 | 1296 | 648 | 1/2 | 54 |
 | 1944 | 972 | 1/2 | 81 |
 
-For other rates (2/3, 3/4, 5/6), use `ldpcQuasiCyclicMatrix(Z, P)` with the prototype matrix from the relevant standard (IEEE 802.11, 3GPP TS 38.212).
+For other rates (2/3, 3/4, 5/6), use `ldpcQuasiCyclicMatrix(Z, P)` with the prototype matrix from the relevant standard (IEEE 802.11, 3GPP TS 38.212). See `doc ldpcQuasiCyclicMatrix` for prototype matrices P at various rates. Common sizes: Z = 27, 54, 81 for 802.11n/ac/ax codes. See also `openExample('comm/LDPCCodingExample')` for rate-1/2, 2/3, 3/4, 5/6 examples.
 
 Copyright 2026 The MathWorks, Inc.

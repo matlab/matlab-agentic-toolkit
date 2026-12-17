@@ -1,5 +1,7 @@
 # Fading Channel for OFDM — Reference
 
+For MIMO, use `comm.MIMOChannel` (setup, 4-D `ofdmChannelResponse`, `ofdmEqualize` reshape) — see `ofdm-mimo.md`.
+
 ## Must-Follow Rules
 
 1. **Always set `SampleRate`** — default is 1 Hz. With realistic Doppler (e.g., 100 Hz), the constraint `MaximumDopplerShift <= SampleRate/10` will fail. Set `SampleRate = nFFT * subcarrierSpacing`.
@@ -39,7 +41,7 @@ channel = comm.RicianChannel( ...
 
 **KFactor gotchas:**
 - Applies to first path only (scalar) or per-path (vector matching PathDelays)
-- `KFactor=0` is NOT allowed — use `comm.RayleighChannel` instead
+- `KFactor=0` produces Rayleigh fading — use `comm.RayleighChannel` instead for clarity
 - When vector, `DirectPathDopplerShift` and `DirectPathInitialPhase` must also be vectors
 
 ### When to use Rician vs Rayleigh
@@ -194,6 +196,39 @@ reset(channel);
 [y2, ~] = channel(txSig);
 % y1 and y2 are identical
 ```
+
+### Two-pass perfect CSI — and the two ways it silently breaks
+
+To get perfect CSI for a precoder you must know the channel *before* transmitting through it: run a dummy
+waveform to capture `pathGains`, `reset`, then send the real waveform. With a seeded stream the second pass
+reproduces the first realization exactly.
+
+```matlab
+dummy = complex(ofdmmod(zeros(nActiveSC, nSym, nTx) + 1e-9, nFFT, cpLen, nullIdx));
+[~, pg1] = channel(dummy);          % pass 1: learn the channel
+H = ofdmChannelResponse(pg1, pathFilters, nFFT, cpLen, activeIdx);
+% ... compute the precoder from H ...
+reset(channel);
+[rxSig, pg2] = channel(txWaveform);  % pass 2: same seed, same length
+assert(isequal(pg1, pg2), 'channel state differed between passes');
+```
+
+Two requirements are easy to miss:
+
+1. **The dummy must be COMPLEX.** A real-valued probe (a plain `zeros(...)` grid is real) fixes the object's
+   input complexity on the first call, and pass 2 then fails with *"Changing the complexity (from real to
+   complex) on input 1 of System object comm.MIMOChannel is not allowed without first calling release()"*.
+   Wrap it in `complex(...)`. **`reset` does not clear this** — only `release` does, and releasing would
+   discard the seeded state you are trying to reproduce.
+2. **The dummy must be long enough to cover every symbol you need CSI for.** Reproducibility itself is not
+   length-sensitive: with `RandomStream="mt19937ar with seed"`, `reset` restores the initial state, so a
+   probe of 1, 39 or 40 symbols all return path gains identical to the 40-symbol run over their overlap
+   (measured). But `ofdmChannelResponse` can only give you a response for the samples the probe actually
+   produced, so a one-symbol probe supports only a block-fading (symbol-1) precoder. Size the probe from the
+   real grid unless you intend that approximation.
+
+Keep the `isequal(pg1, pg2)` assert regardless — it is what catches an unseeded stream, where `reset` draws a
+**new** realization and the whole pattern silently produces mismatched CSI.
 
 ## Theoretical BER over Fading (Per Subcarrier)
 

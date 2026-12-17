@@ -19,6 +19,7 @@ This page shows you how to configure the MATLAB&reg; Agentic Toolkit. For an ove
   - OpenAI&reg; Codex&reg;  
   - Gemini&trade; CLI  
   - Amp
+  - OpenCode&trade;
 
 ---
 
@@ -72,13 +73,13 @@ If you do not have MATLAB installed, you can install MATLAB with your AI agent u
 1) Install MATLAB Agentic Toolkit skills using the steps in [Adding Skills Only](#adding-skills-only).
 2) Ask your agent to install MATLAB using the `matlab-install-products` skill. 
 
-After you install MATLAB, you can complete the MATLAB Agentic Toolkit setup either by following the instructions in [Get Started with MATLAB Agentic Toolkit](README.md#get-started-with-matlab-agentic-toolkit) to automatically install MATLAB MCP Server, or by manually installing and configuring MATLAB MCP Server.
+After you install MATLAB, you can complete the MATLAB Agentic Toolkit setup either by following the instructions in [Install MATLAB Agentic Toolkit](README.md#install-matlab-agentic-toolkit) to automatically install MATLAB MCP Server, or by manually installing and configuring MATLAB MCP Server.
 
 ---
 
 ## Install and Configure the MCP Server
 
-To manually install and configure the MCP server rather than using the automated setup, see the instructions in the [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-core-server) GitHub repository. After you install the MCP server, point your agent's MCP configuration at the installed binary. See this table for configuration file locations, or refer to your agent's documentation.
+To manually install and configure the MCP server rather than using the automated setup, see the instructions in the [MATLAB MCP Server](https://github.com/matlab/matlab-mcp-server) GitHub repository. After you install the MCP server, point your agent's MCP configuration at the installed binary. See this table for configuration file locations, or refer to your agent's documentation.
 
 | Platform | MCP Configuration | Platform-Specific Notes |
 |----------|------------------|-------------------|
@@ -98,7 +99,7 @@ MATLAB MCP Server collects fully anonymized information about your usage of the 
 setupAgenticToolkit("configure", DisableTelemetry=true)
 ```
 
-This command opts every configured agent out of data collection. This setting is retained when you update to a new version the toolkit with `setupAgenticToolkit("update")`. If you reconfigure the toolkit for your agent(s) by running `setupAgenticToolkit("configure")`, include `DisableTelemetry=true` again to keep data collection disabled.
+This command opts every configured agent out of data collection. This setting is retained when you update to a new version of the toolkit with `setupAgenticToolkit("update")`. If you reconfigure the toolkit for your agent(s) by running `setupAgenticToolkit("configure")`, include `DisableTelemetry=true` again to keep data collection disabled.
 
 ---
 
@@ -107,7 +108,7 @@ This command opts every configured agent out of data collection. This setting is
 
 If you already have the MATLAB MCP Server, you only need skills. Skills are organized into folders under `skills-catalog/`, called skill groups. Install the skill groups you need. For example, install `matlab-core` to create, debug, review, and manage MATLAB code and installations, and add other specific skill groups for domain expertise. Only install skills that you need to allow your agent to reliably trigger the skills. To ensure to load a specific skill in your workflow, you can also manually trigger the skill using its name.
 
-For details about the skills groups and skills, see the [`skills-catalog/` README](skills-catalog/README.md). 
+For details about the skills groups and skills, see the [Skills Catalog](skills-catalog/README.md). 
 
 ### Claude Code
 
@@ -245,7 +246,7 @@ Then edit `.vscode/mcp.json` to replace the placeholder paths with your actual M
 | Problem | Likely Cause | Fix |
 |---------|-------------|-----|
 | Setup can't find MATLAB | Non-standard install location | Provide the path when prompted |
-| MCP server download fails | Network/proxy/firewall | Download manually from [GitHub releases](https://github.com/matlab/matlab-mcp-core-server/releases), place in `~/.matlab/agentic-toolkits/bin/`, re-run setup |
+| MCP server download fails | Network/proxy/firewall | Download manually from [GitHub releases](https://github.com/matlab/matlab-mcp-server/releases), place in `~/.matlab/agentic-toolkits/bin/`, re-run setup |
 | macOS blocks the MCP server binary | Gatekeeper quarantine | Setup handles this automatically. If still blocked (MDM), go to System Settings > Privacy & Security > Allow Anyway |
 | Agent doesn't list MATLAB skills | Plugin not installed or skills not linked | Re-run setup; for Claude Code, try `claude plugin install <group-name>@matlab-agentic-toolkit` |
 | MCP tools fail to connect | MCP server binary missing or wrong path in configuration | Re-run setup to regenerate configuration. Verify binary exists: `~/.matlab/agentic-toolkits/bin/matlab-mcp-server --version` |
@@ -263,7 +264,7 @@ Agents have limited context. When you install many skill groups, some skills may
 
 #### Recommended Solutions
 
-1. Install only the skill groups you need: This is the recommended solution. Use the MATLAB-based installer (`setupAgenticToolkit("install")`) to select specific skill groups relevant to your work. Fewer installed skills means the agent can more reliably identify and trigger the right one.
+1. Install only the skill groups you need. With fewer skills installed, your agent is more likely to pick the right one for the task.
 
 2. Manually trigger skills by name: If you know which skill you need, trigger it directly.
    - In Claude Code, use the slash command (e.g., `/matlab-write-tests`).
@@ -273,8 +274,6 @@ Agents have limited context. When you install many skill groups, some skills may
    - Claude Code: `claude plugin remove <group-name>@matlab-agentic-toolkit`.
    - Copilot, Codex, Gemini CLI: Remove the corresponding symlinks from `~/.agents/skills/`.
    - Amp: Remove the group path from `amp.skills.path` in `~/.config/amp/settings.json`.
-
-We are actively exploring more robust solutions to improve skill discovery and auto-loading when many skills are installed.
 
 ---
 

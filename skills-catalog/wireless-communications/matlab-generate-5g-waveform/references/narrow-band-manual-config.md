@@ -33,10 +33,10 @@ cfg.BandwidthParts{1}.NSizeBWP = cfg.SCSCarriers{1}.NSizeGrid;
 % The default Case A SSB (15 kHz) needs a >=20-RB 15 kHz carrier. NStartGrid = 1
 % centers it on the 30 kHz carrier's Point A: 5.5 RB at 30 kHz = 11 RB at
 % 15 kHz, minus 20/2 -> 1. The BWP stays on the 30 kHz carrier.
-scsSSB = nrSCSCarrierConfig;   % SubcarrierSpacing defaults to 15
-scsSSB.NStartGrid = 1;
-scsSSB.NSizeGrid = 20;
-cfg.SCSCarriers{end+1} = scsSSB;
+ssbCarrier = nrSCSCarrierConfig;   % SubcarrierSpacing defaults to 15
+ssbCarrier.NStartGrid = 1;
+ssbCarrier.NSizeGrid = 20;
+cfg.SCSCarriers{end+1} = ssbCarrier;
 cfg.SSBurst.TransmittedBlocks = [1 0 0 0];   % constructor transmits one SSB
 
 % CORESET: 6 RBs per set bit; 1 group (6 RBs) is the max that fits 11 RBs.
@@ -60,7 +60,7 @@ Same structure as above with three differences: the data carrier/BWP are
 60 kHz; the SSB carrier is **30 kHz with Case B** (FR1 has no 60 kHz SSB); and
 the PDCCH must skip the slot the SSB occupies, or generation fails with a
 `(PDCCH{1}, SSBurst)` conflict. Build it in full — `nrSCSCarrierConfig` is a
-value object, so editing `scsSSB` after appending it does not change `cfg`.
+value object, so editing `ssbCarrier` after appending it does not change `cfg`.
 
 ```matlab
 cfg = nrDLCarrierConfig;
@@ -74,11 +74,11 @@ cfg.BandwidthParts{1}.NSizeBWP = cfg.SCSCarriers{1}.NSizeGrid;
 
 % SSB on a 20-RB 30 kHz carrier (Case B). NStartGrid = 1 by the same Point A
 % centering: 5.5 RB at 60 kHz = 11 RB at 30 kHz, minus 20/2 -> 1.
-scsSSB = nrSCSCarrierConfig;
-scsSSB.SubcarrierSpacing = 30;
-scsSSB.NStartGrid = 1;
-scsSSB.NSizeGrid = 20;
-cfg.SCSCarriers{end+1} = scsSSB;
+ssbCarrier = nrSCSCarrierConfig;
+ssbCarrier.SubcarrierSpacing = 30;
+ssbCarrier.NStartGrid = 1;
+ssbCarrier.NSizeGrid = 20;
+cfg.SCSCarriers{end+1} = ssbCarrier;
 cfg.SSBurst.BlockPattern = 'Case B';
 cfg.SSBurst.TransmittedBlocks = [1 0 0 0];   % constructor transmits one SSB
 
@@ -94,7 +94,7 @@ cfg.PDSCH{1}.PRBSet = 0:cfg.BandwidthParts{1}.NSizeBWP-1;
 
 ## Variant: single-carrier layout (no SSB carrier)
 
-To keep exactly one SCS carrier, drop the `scsSSB` carrier, the
+To keep exactly one SCS carrier, drop the `ssbCarrier` carrier, the
 `BlockPattern`/`TransmittedBlocks` lines, and (10/60) the `PDCCH.Period` line,
 and disable the SSB instead. The waveform then has no
 SS burst, so it differs from the constructor's output — use this only when the
@@ -104,4 +104,8 @@ task asks for a single carrier or no SSB.
 cfg.SSBurst.Enable = false;   % no 20-RB SSB carrier in a single 11-RB layout
 ```
 
+----
+
 Copyright 2026 The MathWorks, Inc.
+
+----

@@ -1,8 +1,9 @@
 # Plotting and Displaying Symbolic Expressions
 
-Reference patterns for plotting symbolic expressions and displaying results in the MATLAB® Live Editor and the command window.
-
 ## Displaying Symbolic Results
+
+The typeset examples below are for the Live Editor. In MATLAB MCP sessions, wrap
+`writeAnimation` in `evalc`.
 
 ```matlab
 syms x
@@ -11,9 +12,10 @@ f = (x^2 + 3*x + 2)/(x^3 - 1);
 % In Live Scripts: use disp() for typeset mathematical rendering
 disp(f)                          % Renders as formatted math in Live Editor
 
-% displayFormula — renders a labeled equation in Live Scripts
-displayFormula(f == 0)           % Displays: (x^2 + 3*x + 2)/(x^3 - 1) == 0
-displayFormula(diff(f, x))       % Displays the derivative as typeset math
+% displayFormula — renders a formula given as a STRING; workspace variables are substituted
+displayFormula("f == 0")         % Displays: (3*x + x^2 + 2)/(x^3 - 1) == 0
+displayFormula("diff(f, x)")     % Displays the derivative unevaluated, as typeset math
+% displayFormula(f == 0) errors: "First argument must be string, char, or cell array ..."
 
 % pretty() prints ASCII art to the Command Window — useful in plain .m scripts
 pretty(f)                        % Text-based formatted output
@@ -76,8 +78,8 @@ fimplicit3(x^2 + y^2 + z^2 == 4)    % Sphere of radius 2
 ```matlab
 syms x t
 % Create animated plot of a traveling wave
-fanimator(@fplot, sin(x - t), [-2*pi 2*pi])
-playAnimation
+fig = figure;
+fanimator(@fplot, sin(x - t), [-2*pi 2*pi], 'AnimationRange', [0 2]);
 ```
 
 ## Common Mistakes
@@ -88,16 +90,11 @@ playAnimation
 | Manually converting symbolic to numeric arrays for plotting | Use `fplot(f)` directly — it accepts symbolic expressions with no conversion |
 
 **Additional notes:**
-- `fplot` accepts symbolic expressions directly — no numeric grid or `matlabFunction` conversion needed.
-- For symbolic expressions, always use `fplot(f)` / `fsurf` / `fmesh` — they handle domain selection and adaptive sampling automatically.
 - All `f*` plotting functions support standard MATLAB graphics options like `'LineWidth'`, `'Color'`, etc.
 - Use `fimplicit` for equations — `fplot` only handles explicit functions `y = f(x)`.
-
-## Checklist
-
-- [ ] Using `disp()` instead of `pretty()` when generating Live Scripts
-- [ ] Using `fplot`/`fsurf`/`fmesh`/`fcontour`/`fimplicit` for symbolic plotting instead of manual numeric conversion
 
 ----
 
 Copyright 2026 The MathWorks, Inc.
+
+----

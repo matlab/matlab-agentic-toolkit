@@ -1,13 +1,13 @@
 # Symbolic to C Code Generation
 
-Use `matlabFunction` to write an optimized MATLAB function file from a symbolic expression, then `codegen` to compile it to C/C++.
+Use `matlabFunction` to write an optimized MATLAB function file from a symbolic expression, then `codegen` to compile it to C/C++. For `coder.config` tuning, variable-size inputs, SIL, or codegen errors, use the `matlab-generate-code` skill.
 
 ## Workflow
 
 1. Create or simplify the symbolic expression
 2. Use `matlabFunction(..., 'File', 'myFunc.m')` to generate an optimized `.m` file
-3. Use `codegen` to compile the `.m` file to C/C++ code or a MEX file
-4. Verify the generated code
+3. If a C compiler is set up, generate a MEX file and check it against the `.m` file at sample inputs
+4. Generate the C/C++ library or source
 
 ## Key Functions
 
@@ -39,13 +39,14 @@ matlabFunction(expr, 'File', 'mySymExpr.m', ...
     'Vars', [x y z], ...
     'Optimize', true);
 
-% Step 3: Generate C code (as static library)
-cfg = coder.config('lib');
-cfg.GenerateReport = true;
-codegen -config cfg mySymExpr -args {0, 0, 0}
-
-% Step 4: Or generate MEX for fast in-MATLAB execution
+% Step 3 (needs a C compiler): generate MEX and compare with the MATLAB file
 codegen -config:mex mySymExpr -args {0, 0, 0}
+assert(abs(mySymExpr_mex(1, 2, 3) - mySymExpr(1, 2, 3)) < 1e-12)
+
+% Step 4: Generate C code (static library)
+cfg = coder.config('lib');
+cfg.GenCodeOnly = true;        % C source only, no compiled binary
+codegen -config cfg mySymExpr -args {0, 0, 0}
 ```
 
 ## Pattern: Vector/Matrix Output
@@ -82,7 +83,7 @@ matlabFunction(bigExpr, 'File', 'myJacobian.m', ...
     'Optimize', true);
 
 % Compile to MEX for fast numerical evaluation
-codegen -config:mex myJacobian -args {zeros(1,5)}
+codegen -config:mex myJacobian -args {0, 0, 0, 0, 0}
 ```
 
 ## When to Use `ccode` Instead
@@ -95,7 +96,7 @@ codegen -config:mex myJacobian -args {zeros(1,5)}
 ```matlab
 syms x real
 expr = x^2 + 2*x + 1;
-cStr = ccode(expr);  % Returns: "t0 = (x+1.0)*(x+1.0);"
+cStr = ccode(expr);  % Returns: "  t0 = x*2.0+x*x+1.0;"
 ```
 
 ## Common Mistakes
@@ -104,7 +105,6 @@ cStr = ccode(expr);  % Returns: "t0 = (x+1.0)*(x+1.0);"
 |---------|---------------|-----------------|
 | Using `ccode` + manually writing a C file | Brittle, doesn't optimize, doesn't scale | `matlabFunction(...,'File',...)` then `codegen` |
 | Using `matlabFunction` without `'File'` | Creates a function handle, not a file — can't use with `codegen` | Always pass `'File'` when targeting C generation |
-| Forgetting `'Optimize', true` | Misses common subexpression elimination | Always pass `'Optimize', true` for C targets |
 | Not specifying `-args` with `codegen` | `codegen` needs input types to generate C | Always provide `-args` with example inputs |
 
 ----

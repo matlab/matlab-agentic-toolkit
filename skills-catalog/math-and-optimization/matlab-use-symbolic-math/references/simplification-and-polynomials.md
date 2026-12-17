@@ -1,7 +1,5 @@
 # Simplification, Polynomials, and Variable-Precision Arithmetic
 
-Reference patterns for simplifying symbolic expressions, extracting polynomial coefficients, and using variable-precision arithmetic (VPA).
-
 ## Extracting Polynomial Coefficients
 
 Two key functions with different behaviors:
@@ -69,11 +67,6 @@ vpa(pi, 50)                          % 50-digit pi
 digits(32);                      % Back to default
 ```
 
-## Checklist
-
-- [ ] Using `sym2poly` only with purely numeric symbolic polynomials
-- [ ] Using `coeffs` for polynomials with symbolic parameters
-
 ## Troubleshooting
 
 **Issue**: `simplify` doesn't simplify enough
@@ -88,3 +81,5 @@ digits(32);                      % Back to default
 ----
 
 Copyright 2026 The MathWorks, Inc.
+
+----

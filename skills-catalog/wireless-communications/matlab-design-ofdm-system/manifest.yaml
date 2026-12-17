@@ -2,8 +2,8 @@
 schema-version: 1
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 scope: product-specific
-version: "1.1"
-human-description: Design and simulate custom OFDM systems using ofdmmod/ofdmdemod, with fading channel configuration, equalization, synchronization (timing/CFO), LDPC coding, SNR handling, subcarrier allocation, and pilot-based channel estimation
+version: "2.0"
+human-description: Design and simulate custom OFDM systems (SISO, MIMO and MU-MIMO) using ofdmmod/ofdmdemod/ofdmPrecode, with MIMO spatial multiplexing, SVD precoding, fading channel configuration, ZF/MMSE equalization, synchronization (timing/CFO), LDPC coding, SNR handling, subcarrier allocation, and pilot-based channel estimation
 matlab-release: ">=R2023a"
 required-tools:
   - evaluate_matlab_code
@@ -11,4 +11,5 @@ required-skills:
   - matlab-add-awgn
 required-products:
   - Communications Toolbox
+optional-products: []
 toolkit: matlab-agentic-toolkit

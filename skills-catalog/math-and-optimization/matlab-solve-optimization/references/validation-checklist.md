@@ -1,7 +1,5 @@
 # Optimization Result Validation Checklist
 
-Quick reference for interpreting solver outputs, exitflags, and common validation patterns.
-
 Doc reference: https://www.mathworks.com/help/optim/solver-outputs-and-iterative-display.html
 
 ## Exitflag Interpretation
@@ -17,6 +15,10 @@ Exitflag values indicate solver termination status. Meanings vary slightly by so
 | `3` | Change in objective below tolerance, or mesh/poll below tolerance | `fmincon`, `patternsearch`, `ga` |
 | `4` | Search direction magnitude below tolerance | `fmincon` |
 | `5` | Directional derivative below tolerance | `fmincon` |
+
+In R2026b+, `linprog` and `intlinprog` no longer return exitflag `3` (the algorithms that returned it were removed) — do not write handling code for it.
+
+Problem-based `solve` returns `exitflag` as an enumeration (e.g., `NoFeasiblePointFound`). Compare numerically (`exitflag < 0`) or convert first (`string(exitflag) == "NoFeasiblePointFound"`) — comparing the enumeration directly to a string errors.
 
 ### Zero Exitflag (Limit Reached)
 
@@ -36,16 +38,18 @@ Exitflag values indicate solver termination status. Meanings vary slightly by so
 | `-5` | Hessian not positive definite (for `quadprog`) | Problem is not convex; check formulation |
 
 **Solver-specific negative exitflags:**
-- `intlinprog`: `-2` = no feasible point, `-3` = root LP unbounded, `-9` = time limit exceeded
-- `surrogateopt`: `-1` = output function stop, `-5` = time or objective limit reached
-- `particleswarm`: `-2` = bounds inconsistent, `-3` = `SwarmSize` too small, `-4` = stall iterations reached
+- `intlinprog`: `-2` = no feasible point, `-3` = root LP unbounded, `-9` = solver lost feasibility (usually an ill-conditioned `A` or `Aeq`; rescale or reformulate the constraints). A time or node limit gives `2` if an integer feasible point was found, `0` if not
+- `surrogateopt`: `-1` = output function stop, `-2` = no feasible point (including `lb > ub`). Time and evaluation limits give `0`
+- `particleswarm`: `-1` = output function stop, `-2` = bounds inconsistent, `-3` = `ObjectiveLimit` reached, `-4` = `MaxStallTime` reached, `-5` = `MaxTime` reached. Stalling for `MaxStallIterations` gives `1`
 
 ## Key Output Metrics
 
 ### All Solvers
-- `output.iterations` — Number of iterations taken
-- `output.funcCount` — Number of objective function evaluations
 - `output.message` — Human-readable termination message (always print this!)
+- Function evaluations — `output.funcCount` for Optimization Toolbox solvers; `output.funccount` (lowercase) for Global Optimization Toolbox solvers
+- Iterations — `output.iterations` for most solvers; `output.generations` for `ga`/`gamultiobj`; `surrogateopt` reports neither
+
+Field names differ per solver. Guard with `isfield(output, name)` or list them with `fieldnames(output)` before reading a field.
 
 ### Gradient-Based Solvers (`fmincon`, `fminunc`, `lsqnonlin`, etc.)
 - `output.firstorderopt` — First-order optimality measure (should be < `OptimalityTolerance`, typically 1e-6)
@@ -74,9 +78,21 @@ end
 - `output.funccount` — Function evaluations (important for expensive functions)
 - `output.rngstate` — RNG state for reproducibility
 
-**`ga`, `particleswarm`:**
+**`ga`:**
 - `output.generations` — Number of generations
-- `output.stallgenerations` — Generations without improvement (if this equals `MaxStallGenerations`, solver stopped due to stall)
+- `output.maxconstraint` — Maximum constraint violation
+- No stall-count field — `exitflag` and `output.message` state whether the run stopped on stall, generation, or time limits
+
+**`particleswarm`:**
+- `output.iterations` — Number of iterations
+- No stall-count field — use `exitflag` and `output.message`
+
+**Multiobjective (`paretosearch`, `gamultiobj`):**
+- `output.spread` — Spread of the Pareto set (lower = more evenly distributed)
+- `output.averagedistance` — Average distance between neighboring Pareto points
+- `output.volume` (`paretosearch`) or `output.generations` (`gamultiobj`)
+- `output.maxconstraint` — Maximum constraint violation
+- Problem-based: `fval` is `nObjectives`-by-`nPoints`, and `sol` is an `OptimizationValues` object with one column per Pareto point (`sol.x` is `nVars`-by-`nPoints` for a vector variable)
 
 **Validation pattern:**
 ```matlab
@@ -85,10 +101,15 @@ if output.meshsize > 1e-3
     warning('Mesh size is still large (%.3e) — may not be converged. Consider tightening MeshTolerance.\n', output.meshsize);
 end
 
-% For ga/particleswarm
-if output.stallgenerations == options.MaxStallGenerations
-    warning('Solver stopped due to stall limit. Try increasing MaxStallGenerations or PopulationSize.\n');
+% For ga (exitflag 0). Do not compare against options.MaxGenerations — its
+% default is the text '100*numberOfVariables', so a numeric comparison is silently wrong.
+if contains(output.message, "MaxGenerations")
+    warning('ga hit MaxGenerations — may not be converged. Try increasing MaxGenerations or PopulationSize.');
 end
+
+% For paretosearch/gamultiobj (problem-based)
+fprintf('Pareto points: %d, spread %.3f, average distance %.3f\n', ...
+    size(fval, 2), output.spread, output.averagedistance);
 ```
 
 ## Constraint Evaluation
@@ -105,21 +126,18 @@ if ~allsat
 end
 ```
 
-Use `infeasibility()` on individual constraints to quantify violations:
+Use `evaluate(prob, sol)` to quantify violations. It returns the objective and every named constraint in one call: inequalities are positive when violated (negative values are slack), and equalities are `|lhs - rhs|`. Variable bounds are not included; `issatisfied` covers them.
 ```matlab
-% Check violation magnitude for each constraint
+val = evaluate(prob, sol);
 conNames = fieldnames(prob.Constraints);
 for i = 1:numel(conNames)
-    infeas = infeasibility(prob.Constraints.(conNames{i}), sol);
-    if any(infeas > 1e-6)
-        fprintf('Constraint "%s" violated by %.3e\n', conNames{i}, max(infeas));
+    viol = max([val.(conNames{i})(:); 0]);
+    if viol > 1e-6
+        fprintf('Constraint "%s" violated by %.3e\n', conNames{i}, viol);
     end
 end
-```
 
-For evaluating constraint expressions at a solution:
-```matlab
-constraint_value = evaluate(prob.Constraints.myConstraint, sol);
+constraintValue = val.myConstraint;   % one named constraint
 ```
 
 ### Solver-Based
@@ -145,13 +163,19 @@ ub_violation = max(x - ub);
 
 ## Comprehensive Validation Pattern
 
-For detailed reporting beyond the basic exitflag check (see SKILL.md Step 1):
+For detailed reporting beyond the basic `exitflag` and `fval` checks (see SKILL.md §3.1):
 ```matlab
 fprintf('=== Optimization Results ===\n');
 fprintf('Exitflag: %d (%s)\n', exitflag, output.message);
 fprintf('Objective: %.6f\n', fval);
-fprintf('Iterations: %d\n', output.iterations);
-fprintf('Function evals: %d\n', output.funcCount);
+if isfield(output, 'iterations')
+    fprintf('Iterations: %d\n', output.iterations);
+end
+if isfield(output, 'funcCount')
+    fprintf('Function evals: %d\n', output.funcCount);
+elseif isfield(output, 'funccount')   % Global Optimization Toolbox solvers
+    fprintf('Function evals: %d\n', output.funccount);
+end
 
 if isfield(output, 'firstorderopt')
     fprintf('First-order optimality: %.3e\n', output.firstorderopt);
@@ -172,9 +196,11 @@ end
 For derivative-free solvers, **do not check `firstorderopt`** — it is not computed. Instead:
 - `patternsearch`: check `output.meshsize`
 - `surrogateopt`: check `output.funccount` and consider if more evaluations are needed
-- `ga`, `particleswarm`: check `output.stallgenerations`
+- `ga`, `particleswarm`: check `exitflag` and `output.message` (there is no stall-count field)
+- `paretosearch`, `gamultiobj`: check `output.spread` and the number of Pareto points
 
 These solvers use different convergence criteria that are problem-specific.
 
----
+----
 Copyright 2026 The MathWorks, Inc.
+----

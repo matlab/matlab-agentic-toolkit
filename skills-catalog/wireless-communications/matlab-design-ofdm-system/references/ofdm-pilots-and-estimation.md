@@ -4,7 +4,7 @@ For fading channel configuration details (Rayleigh/Rician setup, Doppler, path d
 
 ## Which Approach to Use
 
-- **R2026a+**: Prefer `ofdmPilotConfig` + `ofdmChannelEstimate` — flexible time-frequency pilot placement, no wasted subcarriers on non-pilot symbols, built-in LS estimation with denoising/interpolation.
+- **R2026a and later**: Prefer `ofdmPilotConfig` + `ofdmChannelEstimate` — flexible time-frequency pilot placement, no wasted subcarriers on non-pilot symbols, built-in LS estimation with denoising/interpolation.
 - **R2023a–R2025b**: Use `pilotIdx` argument to `ofdmmod`/`ofdmdemod` — simpler setup, pilots on fixed subcarrier positions across all symbols.
 
 ## Pilot Insertion with ofdmmod/ofdmdemod (pilotIdx Workflow)
@@ -80,7 +80,7 @@ channel = comm.RayleighChannel(SampleRate=1e6, ...
 sigPow = 10*log10(nActiveSC / nFFT^2);
 snr_wb = convertSNR(snr_sc, "snrsc", "snr", ...
     FFTLength=nFFT, NumActiveSubcarriers=nActiveSC);
-rxSig = awgn(fadedSig, snr_wb, sigPow);
+[rxSig, nVar] = awgn(fadedSig, snr_wb, sigPow);
 
 % Demodulate
 symOffset = cpLen;
@@ -96,7 +96,8 @@ dataRowIdx = setdiff(1:nActiveSC, find(ismember(activeIdx, pilotIdx)));
 H_data = H(dataRowIdx, :);
 
 % Equalize (reshape for time-varying channel, works for SISO and MIMO)
-nVar_sc = 10^(-snr_sc/10);
+Ns = 1; Nr = 1;  % SISO: 1 stream, 1 receive antenna
+nVar_sc = nVar * nFFT;  % frequency-domain noise variance
 [eqData, csi] = ofdmEqualize(rxData, reshape(H_data, [], Ns, Nr), nVar_sc, Algorithm="mmse");
 
 % Demodulate
@@ -116,26 +117,31 @@ guardBands = [6; 5];
 nullIdx = [1:guardBands(1), nFFT-guardBands(2)+1:nFFT].';
 nActiveSC = nFFT - length(nullIdx);  % 53
 
-% Pilot configuration
-pcfg = ofdmPilotConfig;
-pcfg.FFTLength = nFFT;
-pcfg.NumGuardBandCarriers = guardBands;
-pcfg.NumSymbols = nSym;
+% Pilot configuration (value-only form needs all 4 inputs; property assignment also works).
+% The default pattern puts pilots on the DC subcarrier, so set a comb pattern that skips it:
+% every 4th active subcarrier in every symbol. ofdmPilotGrid takes full-FFT bins (DC = nFFT/2+1).
+pcfg = ofdmPilotConfig(nFFT, guardBands, nSym, 1);
+pilotSC = setdiff(guardBands(1)+1:4:nFFT-guardBands(2), nFFT/2+1);
+pcfg.PilotLocations = {ofdmPilotGrid(1, 1, pilotSC, 1:nSym)};
+nPilots = size(pcfg.PilotLocations{1}, 3);
+pcfg.PilotSymbols = {reshape(pskmod(randi([0 3], nPilots, 1), 4, pi/4), 1, 1, nPilots)};
 validate(pcfg);
 
-% Identify data positions (exclude pilots and DC)
+% Data resource elements: every grid position that is not a pilot and not DC.
+% Select per element, not per subcarrier: the default pilot pattern can be
+% block-type (pilots on all subcarriers of a few symbols), not comb-type.
 [pSym, pLinIdx] = pilotSignal(pcfg);
-[pRow, ~] = ind2sub([nActiveSC, nSym], pLinIdx);
-pilotSCpos = unique(pRow);
 dcActiveIdx = nFFT/2 + 1 - guardBands(1);  % DC in active grid
-dataSCpos = setdiff(setdiff((1:nActiveSC).', pilotSCpos), dcActiveIdx);
-nDataSC = length(dataSCpos);
+isData = true(nActiveSC, nSym);
+isData(pLinIdx) = false;
+isData(dcActiveIdx, :) = false;
+nDataRE = nnz(isData);
 
 % Build transmit grid [nActiveSC x nSym]
-data = randi([0 M-1], nDataSC, nSym);
+data = randi([0 M-1], nDataRE, 1);
 modData = pskmod(data, M, InputType="integer");
 txGrid = zeros(nActiveSC, nSym);
-txGrid(dataSCpos, :) = modData;
+txGrid(isData) = modData;
 txGrid(pLinIdx) = pSym;  % insert pilots; DC stays zero
 
 % OFDM modulate (no pilotIdx argument — full grid passed directly)
@@ -151,24 +157,80 @@ fadedSig = channel(txSig);
 sigPow = 10*log10(nActiveSC / nFFT^2);
 snr_wb = convertSNR(snr_sc, "snrsc", "snr", ...
     FFTLength=nFFT, NumActiveSubcarriers=nActiveSC);
-rxSig = awgn(fadedSig, snr_wb, sigPow);
+[rxSig, nVar] = awgn(fadedSig, snr_wb, sigPow);
 
 % OFDM demodulate (no pilotIdx — returns full active grid)
 symOffset = cpLen;
 rxGrid = ofdmdemod(rxSig, nFFT, cpLen, symOffset, nullIdx);
 
 % Channel estimation (rxSym must be 3-D: [nActiveSC x nSym x nRx])
-[hEst, nVarEst] = ofdmChannelEstimate(reshape(rxGrid, nActiveSC, nSym, 1), pcfg, cpLen);
+hEst = ofdmChannelEstimate(reshape(rxGrid, nActiveSC, nSym, 1), pcfg, cpLen);
+
+% Noise variance per RE: the known value, not nVarEst (see note below)
+nVar_sc = nVar * nFFT;
 
 % Equalize data subcarriers
-rxData = rxGrid(dataSCpos, :);
-hData = hEst(dataSCpos, :);
-[eqData, csi] = ofdmEqualize(rxData, hData(:), nVarEst, Algorithm="mmse");
+rxData = rxGrid(isData);
+hData = hEst(isData);
+[eqData, csi] = ofdmEqualize(rxData, hData(:), nVar_sc, Algorithm="mmse");
 
 % Demodulate
 demodData = pskdemod(eqData, M, OutputType="integer");
 [~, ber] = biterr(data(:), demodData(:));
 ```
+
+**Noise variance with `ofdmChannelEstimate`:** do not pass its `nVarEst` output to `ofdmEqualize`. It is the residual of the pilot fit, not the noise. It is far too low (lowest for sparse pilots) and is multiplied by nRx, so MMSE behaves like ZF. Use the known `nVar_sc = nVar * nFFT` when the simulation may use it. Otherwise, measure the noise on the empty bins (guards, plus DC when it carries nothing):
+
+```matlab
+rxFull = ofdmdemod(rxSig, nFFT, cpLen, symOffset);   % no nullIdx: keep the empty bins
+nVar_sc = mean(abs(rxFull(union(nullIdx, nFFT/2+1), :, :)).^2, "all");   % per RE, per Rx antenna
+```
+
+## Custom Pilot Patterns with ofdmPilotGrid (R2026a)
+
+The default `ofdmPilotConfig` pattern suffices for most links. For a **custom** rectangular pilot layout — different spacing, specific symbols, or orthogonal FDM pilots across MIMO streams — build the locations with `ofdmPilotGrid` and assign them to the config. Do NOT hand-construct the 3-D `PilotLocations` array.
+
+```matlab
+pilotLocations = ofdmPilotGrid(scIndices, symIndices, clusterScPos, clusterSymPos);
+```
+
+- `scIndices`, `symIndices` — shape of one pilot cluster (1-based offsets within the cluster).
+- `clusterScPos`, `clusterSymPos` — starting subcarrier/symbol positions; a cluster is placed at every combination.
+- Absolute location = `clusterPos + offset - 1`. Subcarrier indices are **full-FFT-grid indices** (1..nFFT); guard-band indices are invalid, so valid values run 7..59 for a 64-FFT with `[6;5]` guard bands, with DC at `nFFT/2+1 = 33`. Avoid the DC index. Note this differs from the **active-grid** index space (1..nActiveSC, DC at 27 for these guards) used by `rxGrid` rows and `ofdmChannelEstimate`/`pilotSignal` outputs in the R2026a workflow above.
+- Returns a 3-D array `[nPerCluster × 2 × nClusters]`: `(:,1,:)` = subcarrier index, `(:,2,:)` = symbol index.
+
+For MIMO, give each stream its own group (`StreamGroups`) and its own grid so pilots are orthogonal (FDM) across streams. Use `validate` to check the configuration and `plot` to visualize it before transmitting.
+
+```matlab
+nFFT = 64; cpLen = 16; gb = [6;5]; nSym = 14;
+
+% Custom FDM pilot grids: streams 1 and 2 on interleaved subcarriers
+g1sc = setdiff(7:8:59, 33);   % stream-1 pilot subcarriers (skip DC=33)
+g2sc = setdiff(11:8:59, 33);  % stream-2 pilot subcarriers
+symPos = [1 5 9 13];          % pilot-bearing symbols
+grid1 = ofdmPilotGrid(1, 1, g1sc, symPos);   % single-point clusters
+grid2 = ofdmPilotGrid(1, 1, g2sc, symPos);
+
+pc = ofdmPilotConfig(FFTLength=nFFT, NumGuardBandCarriers=gb, ...
+    NumSymbols=nSym, NumTransmitStreams=2);
+pc.StreamGroups   = {1, 2};              % each stream in its own group
+pc.PilotLocations = {grid1, grid2};
+n1 = size(grid1,3); n2 = size(grid2,3);
+pc.PilotSymbols = {reshape(pskmod(randi([0 3],n1,1),4,pi/4), 1,1,n1), ...
+                   reshape(pskmod(randi([0 3],n2,1),4,pi/4), 1,1,n2)};
+
+validate(pc);   % errors if a stream is not in exactly one group, etc.
+plot(pc);       % 3-D view of pilot locations per stream
+```
+
+Build the transmit grid and demodulate as in the R2026a workflow above (data on non-pilot positions, pilots inserted per stream, DC zeroed), then estimate:
+
+```matlab
+% rxGrid is 3-D: [nActiveSC x nSym x nRx]
+hEst = ofdmChannelEstimate(rxGrid, pc, cpLen);   % hEst: [nActiveSC x nSym x nTx x nRx]
+```
+
+**Validated**: a 2×2 MIMO link with this custom grid estimates the channel and equalizes (MMSE with `nVar_sc`) to BER ≈ 0.010 at SNR_sc = 22 dB (perfect CSI: ≈ 0.003). See `ofdm-mimo.md` for the full MIMO estimate → equalize path.
 
 ## Pre-R2026a Pilot-Based Estimation (LS + Interpolation)
 

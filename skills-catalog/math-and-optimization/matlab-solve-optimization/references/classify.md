@@ -27,10 +27,14 @@ Before formulating with `optimproblem`, check if a purpose-built tool exists for
 | Smooth nonlinear (NLP) | `fmincon`, `fminunc` | Local optimum (global only if convex) |
 | Nonsmooth / derivative-free | `patternsearch`, `surrogateopt` | Local; no gradients needed |
 | Global (heuristic) | `GlobalSearch`, `MultiStart`, `ga`, `particleswarm` | *Attempts* global; **no proof** |
-| Multi-objective | `paretosearch`, `gamultiobj` | Pareto set (no single optimum) |
+| Multi-objective | `paretosearch`, `gamultiobj`; without Global Optimization Toolbox, a sweep of single-objective solves | Pareto set (no single optimum); a sweep gives sampled points on the front |
 | Equation solving | `fsolve` | A solution (not a minimum) |
 
 **Integer + nonlinear:** `intlinprog` is linear-only. For integer variables with a nonlinear/quadratic objective or constraint, confirm `ga`/`surrogateopt` (Global Optimization Toolbox) are available, or reformulate to MILP.
+
+**Multi-objective, `paretosearch` or `gamultiobj`:** for continuous variables, use `paretosearch` and name it: `solve(prob, Solver="paretosearch")`. Problem-based `solve` picks `gamultiobj` when no solver is given. In the MathWorks comparison, `paretosearch` gives points closer to the true front and is more robust; `gamultiobj` reaches slightly wider extremes. Use `gamultiobj` when there are integer variables or nonlinear equality constraints. With nonlinear equalities, `solve` errors if you name `paretosearch`. With integer variables it doesn't: `paretosearch` ignores `Type="integer"` and returns non-integer points without a warning (R2026b).
+
+**Multi-objective without Global Optimization Toolbox:** problem-based `solve` errors on a multiobjective problem ("requires Global Optimization Toolbox"). Trace the front with a loop of single-objective solves instead — see solver-tuning.md "Without Global Optimization Toolbox".
 
 ## Nonconvex QP — check `eig(H)` yourself
 
@@ -57,5 +61,6 @@ Before accepting a general-NLP framing, check:
 
 Recognizing the true class is often the single biggest improvement you can make.
 
----
+----
 Copyright 2026 The MathWorks, Inc.
+----

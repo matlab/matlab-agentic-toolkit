@@ -1,10 +1,10 @@
 ---
 name: matlab-design-ofdm-system
-description: "Read BEFORE writing any code that builds or simulates OFDM systems. The default MATLAB patterns for OFDM (e.g., direct ifft/fft, awgn with 0 dBW power, missing symOffset) produce subtly incorrect results — always use ofdmmod/ofdmdemod instead of direct IFFT/FFT. This skill specifies the correct calling conventions for ofdmmod, ofdmdemod, ofdmChannelResponse, ofdmEqualize, and critical anti-patterns that must be avoided. Use when building OFDM transmitters or receivers, allocating subcarriers and guard bands, inserting pilots, computing SNR for OFDM, configuring fading channels (Rayleigh/Rician), estimating and equalizing channels, implementing timing and frequency synchronization, adding LDPC coding, designing resource grids, or setting up OFDM link simulations."
+description: "Read BEFORE writing any code that builds or simulates OFDM systems (SISO or MIMO). The default MATLAB patterns for OFDM (e.g., direct ifft/fft, awgn with 0 dBW power, missing symOffset) produce subtly incorrect results — always use ofdmmod/ofdmdemod instead of direct IFFT/FFT. This skill specifies the correct calling conventions for ofdmmod, ofdmdemod, ofdmChannelResponse, ofdmEqualize, ofdmPrecode, blkdiagbfweights, ofdmCFOEstimate, ofdmPilotGrid, and critical anti-patterns that must be avoided. Use when building OFDM transmitters or receivers, allocating subcarriers and guard bands, inserting pilots, computing SNR for OFDM, configuring fading channels (comm.RayleighChannel, comm.RicianChannel, comm.MIMOChannel), estimating and equalizing channels, implementing timing and frequency synchronization, adding LDPC coding, designing resource grids, setting up OFDM link simulations, MIMO spatial multiplexing, or MIMO precoding and beamforming."
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "1.1"
+  version: "2.0"
 ---
 
 # OFDM System Design
@@ -37,9 +37,13 @@ If the user's request does not specify or unambiguously imply ALL of the followi
 
 4. **Use `ofdmChannelResponse` for frequency-domain channel response** — do NOT compute `H = fft(h, nFFT)` directly. `ofdmmod` uses `ifftshift` internally, so direct FFT-based channel responses have wrong subcarrier mapping. Pass the result to `ofdmEqualize` for equalization.
 
-5. **When deriving OFDM parameters from physical specs, show the computation with comments** — do not just state the values. Show how you calculate subcarrier spacing, FFT size, CP length, sample rate, guard subcarriers, etc. from bandwidth, delay spread, and Doppler spread. Add comments explaining each derivation step.
+5. **When deriving OFDM parameters from physical specs, show the computation with comments** — do not just state the values. Show how you calculate subcarrier spacing, FFT size, CP length, sample rate, guard subcarriers, etc. from bandwidth, delay spread, and Doppler spread. Add comments explaining each derivation step. See `references/ofdm-system-guide.md` (Parameter Derivation from Physical Specifications) for the step-by-step recipe.
 
-6. **Check MATLAB version before using version-gated APIs** — Functions like `ofdmChannelEstimate`, `ofdmPilotConfig` (R2026a), and `ldpcPCM` (R2025a) are not available on older releases. Unless the user specifically asks for code compatible with a previous version, call `version('-release')` to get the current MATLAB release, then choose the appropriate API path.
+6. **Check MATLAB version before using version-gated APIs** — Functions like `ofdmChannelEstimate`, `ofdmPilotConfig`, `ofdmPilotGrid` (R2026a), `ofdmCFOEstimate` (R2026b), and `ldpcPCM` (R2025a) are not available on older releases. Unless the user specifically asks for code compatible with a previous version, call `version('-release')` to get the current MATLAB release, then choose the appropriate API path.
+
+7. **For MIMO, use 3D data with `ofdmmod` and reshape H for `ofdmEqualize`** — `ofdmmod` input is `[nDataSC × nSym × nStreams]`, output is `[nSamples × nStreams]`. Use `comm.MIMOChannel`. Get path filters via `info(chan).ChannelFilterCoefficients` (NOT `getPathFilters` which is not a method of comm.MIMOChannel/RayleighChannel). `ofdmChannelResponse` returns 4D: `[nActiveSC × nSym × nTx × nRx]`. For `ofdmEqualize`, reshape to `[(nActiveSC*nSym) × nTx × nRx]`.
+
+8. **For MIMO precoding, compute per-subcarrier precoding matrices — NEVER apply a single wideband P to all subcarriers** — In frequency-selective channels, each subcarrier has a different channel matrix requiring its own precoder. Use `blkdiagbfweights({H_batch}, [nSts], nTx)` for both SU-MIMO and MU-MIMO precoding — it handles normalization internally and requires only Communications Toolbox. Permute output for `ofdmPrecode`: `P = permute(wp, [2 3 1])` giving `[nSts × nTx × nActiveSC]`. Compute effective channel: `Heff(sc,:,:) = P(:,:,sc) * squeeze(H(sc,1,:,:))` giving `[nSts × nRx]`. Equalize with `ofdmEqualize(rxData, Heff, nVar_sc, Algorithm="mmse")`. For MU-MIMO, pass multi-user cell: `blkdiagbfweights({H1, H2}, [ns1 ns2], nTx)` — see `references/ofdm-mimo.md`.
 
 ## Key Functions
 
@@ -49,10 +53,15 @@ If the user's request does not specify or unambiguously imply ALL of the followi
 | `ofdmdemod` | OFDM demodulation (CP removal + FFT) | R2018a |
 | `ofdmChannelResponse` | Per-subcarrier channel response from path gains | R2023a |
 | `ofdmEqualize` | ZF/MMSE frequency-domain equalization | R2022b |
+| `ofdmPrecode` | Per-subcarrier MIMO precoding | R2024b |
 | `ofdmPilotConfig` | Pilot location and symbol configuration | R2026a |
+| `ofdmPilotGrid` | Custom rectangular pilot-location grids | R2026a |
 | `ofdmChannelEstimate` | Pilot-based channel estimation (LS + denoising) | R2026a |
+| `ofdmCFOEstimate` | CFO + timing estimation with signal compensation | R2026b |
 | `convertSNR` | SNR conversion (snrsc, snr, ebno) | R2022a |
 | `awgn` | Add white Gaussian noise with explicit signal power | — |
+| `comm.MIMOChannel` | MIMO fading channel (`SpatialCorrelationSpecification="None"` for uncorrelated antennas) | R2015a |
+| `blkdiagbfweights` | SVD/block-diag precoding+combining weights (SU & MU-MIMO) | R2020a |
 
 ## Subcarrier Allocation
 
@@ -169,11 +178,31 @@ Passing `[nSC × nSym]` directly is wrong — dim 2 is read as NS, not nSym:
 
 ```matlab
 % WRONG — hEst [nSC x nSym] misinterpreted as [nSC x NS=nSym]
-eqData = ofdmEqualize(rxData, hEst_per_sym, nVar);
+eqData = ofdmEqualize(rxData, hEst_per_sym, nVar*nFFT);
 
 % CORRECT — collapse first dim to (nSC*nSym), keep stream/antenna dims
-eqData = ofdmEqualize(rxData, reshape(hEst_per_sym, [], Ns, Nr), nVar);
+eqData = ofdmEqualize(rxData, reshape(hEst_per_sym, [], Ns, Nr), nVar*nFFT);
 ```
+
+**`ofdmEqualize` takes the frequency-domain noise variance** (`nVar_sc = nVar * nFFT`, see SNR Handling
+above) because it operates on the demodulated grid, not the time-domain waveform. Passing the raw `nVar`
+from `awgn` makes the variance nFFT× too small, which collapses MMSE into ZF — measured over 30
+frequency-selective trials at 12 dB, the time-domain value more than doubles the equalizer MSE (0.325 vs
+0.145) and lands within 1.3e-3 BER of plain ZF.
+
+## MIMO-OFDM
+
+For multi-antenna OFDM, MIMO processing operates independently per subcarrier. The skill covers spatial multiplexing (with and without precoding), ZF/MMSE equalization, SVD precoding with `ofdmPrecode`, and pilot-based MIMO channel estimation.
+
+Key dimensional contracts:
+- `ofdmmod` input: `[nDataSC × nSym × nStreams]` → output: `[nSamples × nStreams]`
+- `ofdmChannelResponse`: `[nSC × nSym × nTx × nRx]` (4D)
+- `ofdmEqualize` hEst: `reshape(H, [], nTx, nRx)` — flatten first two dims
+- `ofdmPrecode`: input `[nSC × nSym × nSts]`, P `[nSts × nTx × nSC]`, output `[nSC × nSym × nTx]`
+
+Number of spatial streams: `nSts ≤ nTx` and `nSts ≤ nRx`, i.e. `nSts ≤ min(nTx, nRx)`.
+
+See `references/ofdm-mimo.md` for complete MIMO patterns: ZF equalization, SVD precoding, pilot-based MIMO estimation (R2026a), and MU-MIMO.
 
 ## OFDM with Pilots
 
@@ -190,6 +219,7 @@ The `ofdmChannelEstimate` workflow differs from the legacy `pilotIdx` approach:
 - **`nullIdx` contains only guard bands (NOT DC)** — DC becomes an active-grid position that you zero out manually.
 - **No `pilotIdx` argument** to `ofdmmod`/`ofdmdemod` — build a full `[nActiveSC x nSym]` grid with data, pilots, and DC=0, then pass it directly.
 - **Pilot locations come from `ofdmPilotConfig`**, not from function arguments.
+- **For custom pilot layouts** (non-default spacing/symbols, or orthogonal FDM pilots across MIMO streams), build `PilotLocations` with `ofdmPilotGrid` and assign them to `ofdmPilotConfig`; use `validate` and `plot` to check the layout before transmitting.
 - **`rxSym` is 3-D**: `[nActiveSC x nSym x nRx]` — add the receive-antenna dimension even for SISO.
 
 See `references/ofdm-pilots-and-estimation.md` for complete code examples.
@@ -200,7 +230,7 @@ Two approaches for channel equalization:
 
 1. **Perfect CSI** (R2023a) — use `ofdmChannelResponse` with path gains from `comm.RayleighChannel` (requires `PathGainsOutputPort=true`). Get `pathFilters` from `info(channel).ChannelFilterCoefficients`. Pass `H(:)` to `ofdmEqualize` for time-varying SISO.
 
-2. **Pilot-based estimation** (R2026a) — use `ofdmPilotConfig` + `ofdmChannelEstimate`.
+2. **Pilot-based estimation** — In R2026a and later, use `ofdmPilotConfig` + `ofdmChannelEstimate` (preferred over manual LS + interp1). On earlier releases, fall back to manual pilot insertion with `pilotIdx` and LS estimation.
 
 Both approaches use `ofdmEqualize` with `Algorithm="mmse"` for final equalization. Always use explicit signal power in `awgn` (not `'measured'`) — fading changes the instantaneous power.
 
@@ -220,6 +250,7 @@ See `references/ofdm-fading-channel.md` for full setup, 3GPP profiles, and quasi
 Pipeline: **Coarse timing → CFO estimation → CFO correction → Fine timing → OFDM demod → Phase tracking**
 
 Key rules:
+- In R2026b and later, use `ofdmCFOEstimate` to estimate CFO (returns a timing offset and a compensated signal; accepts MIMO `[nSamples × nRx]` input) instead of hand-rolling Schmidl-Cox / CP correlation
 - Use `frequencyOffset` for CFO application/correction (not manual `exp(-1j*2*pi*...)`)
 - Use `timingEstimate` for cross-correlation timing detection
 - Always `unwrap` pilot phase estimates before applying correction across symbols
@@ -230,7 +261,7 @@ See `references/ofdm-synchronization.md` for Schmidl-Cox, CP-based timing, Zadof
 
 Key rules:
 - Use `ldpcEncode`/`ldpcDecode` with config objects (NOT removed `comm.LDPCEncoder`/`comm.LDPCDecoder`)
-- **Create config from parity check matrix only:** `H = ldpcPCM(648, 324); encCfg = ldpcEncoderConfig(H); decCfg = ldpcDecoderConfig(H)`. Do NOT pass scalars or Name-Value pairs — `ldpcEncoderConfig(648)`, `ldpcEncoderConfig(648, 1/2)`, and `ldpcDecoderConfig(BlockLength=648)` all error. If you have not already checked, get the current MATLAB version to decide between `ldpcPCM` (R2025a+) and `ldpcQuasiCyclicMatrix` (R2021b+).
+- **Create config from parity check matrix only:** `H = ldpcPCM(648, 324); encCfg = ldpcEncoderConfig(H); decCfg = ldpcDecoderConfig(H)`. Do NOT pass scalars or Name-Value pairs — `ldpcEncoderConfig(648)`, `ldpcEncoderConfig(648, 1/2)`, and `ldpcDecoderConfig(BlockLength=648)` all error. If you have not already checked, get the current MATLAB version to decide between `ldpcPCM` (R2025a and later) and `ldpcQuasiCyclicMatrix` (R2021b and later).
 - Include `CodingRate` in `convertSNR` when computing Eb/No for coded systems
 - Pass `NoiseVariance` to demodulators, such as `qamdemod`, for proper LLR scaling; scale to frequency domain: `nVar_sc = nVar * nFFT`
 - Use `OutputType="approxllr"` for LLR computation
@@ -240,6 +271,7 @@ See `references/ofdm-ldpc-coding.md` for OFDM+LDPC workflow and multi-codeword f
 ## Advanced Features
 
 See `references/ofdm-system-guide.md` for:
+- **Parameter derivation from physical specs** — FFT size, CP, guard bands and pilot spacing from bandwidth, delay spread and Doppler (5-step recipe)
 - **Variable CP length** — per-symbol CP via row vector `cpLens`
 - **Common OFDM configurations** — WiFi-like, LTE-like, 5G-like parameter sets
 - **SNR conversion** — see `matlab-add-awgn` skill for all `convertSNR` patterns
@@ -259,6 +291,8 @@ Load `references/ofdm-synchronization.md` when the user asks about timing synchr
 
 Load `references/ofdm-ldpc-coding.md` when the user asks about LDPC coding, forward error correction, `ldpcEncode`/`ldpcDecode`, `NoiseVariance` for soft decoding, or coded BER simulations.
 
-Load `references/ofdm-system-guide.md` when the user asks about SNR conversion details, common OFDM configurations, noise variance for soft demodulation, or variable CP length.
+Load `references/ofdm-mimo.md` when the user asks about MIMO-OFDM, spatial multiplexing, precoding, beamforming, multi-antenna equalization, `ofdmPrecode`, `blkdiagbfweights`, `comm.MIMOChannel`, MIMO channel estimation, or MU-MIMO.
+
+Load `references/ofdm-system-guide.md` when the user asks about SNR conversion details, common OFDM configurations, noise variance for soft demodulation, variable CP length, or deriving OFDM parameters (FFT size, CP, pilot spacing) from bandwidth, delay spread, or Doppler.
 
 Copyright 2026 The MathWorks, Inc.

@@ -1,21 +1,25 @@
 ---
 name: matlab-deploy-ai-model
 description: >
-  Generate C/C++ or CUDA code from an AI model (PyTorch, LiteRT) using
-  MATLAB Coder or GPU Coder. Use when the user wants to integrate an AI model
-  into an application with code generation as the end goal — generating MEX,
-  CUDA MEX, static library, dynamic library, or executable — or using the model
-  in Simulink for simulation and code generation. Covers PyTorch ExportedProgram
-  (.pt2) via loadPyTorchExportedProgram and LiteRT (.tflite) via loadLiteRTModel
-  (R2026a+).
-  Keywords: PyTorch, torch, .pt2, ExportedProgram, loadPyTorchExportedProgram,
-  invoke, codegen, MEX, CUDA, GPU, C, C++, deploy, AI model, deep learning model,
-  LiteRT, TFLite, TensorFlow Lite, Simulink, slbuild, PyTorch ExportedProgram block,
-  MATLAB Function block, dlosslib, loadLiteRTModel.
+  Generate C/C++ or CUDA code from an AI model (PyTorch, LiteRT, dlnetwork) with
+  MATLAB Coder or GPU Coder. Use when integrating an AI model into an application
+  with code generation as the end goal — MEX, library, or executable — when using
+  the model in Simulink, or when refreshing a deployed dlnetwork's learnables and
+  state after retraining without regenerating code: at run time on TargetLibrary
+  none, or restart-based on library-based targets.
+  Triggers on: deploy AI model, codegen, MEX, CUDA, .pt2, ExportedProgram,
+  loadPyTorchExportedProgram, invoke, .tflite, TFLite, loadLiteRTModel, .mat,
+  slbuild, coder.loadDeepLearningNetwork, coder.DeepLearningConfig, update weights,
+  post codegen, coder.ai.enableParameterUpdate,
+  coder.regenerateDeepLearningParameters, .bin parameter files,
+  IncorrectNetworkHash, cudnn, tensorrt, mkldnn.
+  Not for training (use matlab-train-network), quantization or compression
+  (use matlab-deploy-embedded-ai), or general MATLAB-to-C codegen (use
+  matlab-generate-code).
 license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
 metadata:
   author: MathWorks
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Generate C/C++/CUDA Code from an AI Model
@@ -26,13 +30,20 @@ load, inspect, write entry-point, generate MEX, verify, then generate production
 
 ## When to Use
 
-- User wants to generate C/C++/CUDA code from an AI model (PyTorch, LiteRT)
+- User wants to generate C/C++/CUDA code from an AI model (PyTorch, LiteRT, dlnetwork)
 - User has a model file (.pt2, .tflite) and wants to load it into MATLAB
+- User has a trained dlnetwork and wants C/C++/CUDA code from it
 - User wants MEX acceleration for an AI model
 - User wants to generate CUDA code or GPU-accelerated MEX from an AI model
 - User wants to deploy an AI model to hardware
 - User wants to use a PyTorch or LiteRT model in Simulink (simulation or code generation)
 - User wants to verify AI model numerics between the source framework and MATLAB
+- User wants to configure `coder.DeepLearningConfig` target library (none, cudnn, tensorrt) for a dlnetwork
+- User wants a deployed `dlnetwork`'s weights/learnables updatable at run time in
+  the generated code without regenerating it (`coder.ai.enableParameterUpdate`),
+  or hits a codegen error that a layer does not support parameter update
+- User wants to swap retrained weights into an already-generated library-based
+  build without re-running `codegen` (`coder.regenerateDeepLearningParameters`)
 
 ## When NOT to Use
 
@@ -46,14 +57,31 @@ load, inspect, write entry-point, generate MEX, verify, then generate production
 |-----------|-------------|---------------|--------|
 | PyTorch | `.pt2` | `loadPyTorchExportedProgram` | Supported (R2026a+) |
 | LiteRT / TFLite | `.tflite` | `loadLiteRTModel` | Supported (R2026a+) |
+| dlnetwork | `.mat` | `coder.loadDeepLearningNetwork` | Supported (R2022b+) |
 
 For PyTorch-specific details (API routing, entry-point pattern, export workflow,
 data layout, common mistakes): see `references/pytorch-workflow.md`.
 
 For LiteRT-specific details (API routing, entry-point pattern, variable-size inputs,
 Simulink integration, conventions): see `references/litert-workflow.md`.
+
+For dlnetwork code generation (target library selection, entry-point patterns,
+precision routing): see `references/dlnetwork-codegen.md`.
+
 For converting TensorFlow/Keras/.h5 to `.tflite`: see
 `references/tensorflow-to-litert-conversion.md`.
+
+For making a **native `dlnetwork`'s weights updatable at run time** in the
+generated code (via `coder.ai.enableParameterUpdate`, without regenerating or
+recompiling), and for delivering the retrained weights to the deployed code: see
+`references/runtime-parameter-update-workflow.md`. This is a distinct
+native-`dlnetwork` path, not the `.pt2`/`.tflite` load-and-invoke workflow.
+
+For refreshing a **library-based** build's weights **after code generation**
+(the **restart-based** path: `coder.regenerateDeepLearningParameters`, no
+`codegen` re-run, but the deployed process or MEX must be reinitialized; needs a
+library-based target, not `TargetLibrary="none"`): see
+`references/restart-based-parameter-update-workflow.md`.
 
 ## Generic Workflow
 
@@ -137,14 +165,15 @@ For DLL: `coder.config("dll")`. For executable: `coder.config("exe")`.
 
 ### 7. Use in Simulink
 
-For Simulink integration, use the dedicated `PyTorch ExportedProgram` block from
-`dlosslib` — set `ModelFilePath` to the `.pt2` file and it auto-detects
-input/output shapes. No entry-point function or `coder.Constant` needed.
+For Simulink integration, use the dedicated block from `dlosslib` — `PyTorch
+ExportedProgram` for `.pt2` files, `LiteRT` for `.tflite` files. Set
+`ModelFilePath` to the model file and the block auto-detects input/output shapes.
+No entry-point function or `coder.Constant` needed.
 
 Pre/post-processing can be done with Simulink blocks around the dedicated block.
 If you need everything in a single block, use a MATLAB Function block with
-`loadPyTorchExportedProgram` + `invoke` (same pattern as the entry-point, but
-the model path is a string literal — no `coder.Constant`).
+`loadPyTorchExportedProgram`/`loadLiteRTModel` + `invoke` (model path is a
+string literal — no `coder.Constant`).
 
 Both paths support `slbuild` code generation (requires fixed-step solver + ERT
 or GRT target). See `references/simulink-workflow.md` for full details.
@@ -165,6 +194,9 @@ Ask the user to install the skill if it is not installed
 | `codegen` | Generate code | MATLAB Coder | R2011a |
 | `loadPyTorchExportedProgram` | Load .pt2 into MATLAB | MATLAB Coder Support Package for PyTorch and LiteRT Models | R2026a |
 | `loadLiteRTModel` | Load .tflite into MATLAB | MATLAB Coder Support Package for PyTorch and LiteRT Models | R2026a |
+| `coder.loadDeepLearningNetwork` | Load dlnetwork for code generation | MATLAB Coder Interface for Deep Learning | R2017b |
+| `coder.ai.enableParameterUpdate` | Make a native `dlnetwork`'s learnables updatable at run time in generated code; **returns** the updated network | MATLAB Coder | R2025a |
+| `coder.regenerateDeepLearningParameters` | Rewrite a library-based build's `.bin` learnable/state files for a retrained network, without re-running `codegen`; **returns** the file names written | MATLAB Coder Interface for Deep Learning / GPU Coder Interface for Deep Learning | R2021b |
 
 ## Conventions
 
@@ -172,6 +204,8 @@ Ask the user to install the skill if it is not installed
 - Always generate MEX first, verify, then proceed to lib/exe
 - Always use `coder.Constant` for the model file path argument
 - Input data is typically single-precision (check model input specs to confirm)
+- For dlnetwork entry-points, prefer numeric input/output: build the formatted `dlarray` inside, call `predict`, and return `extractdata` of the result. A `dlarray` entry-point input or output is also supported but not recommended — the generated interface takes a `dlarray` struct, and a MATLAB Function block port cannot carry one. The input that reaches `predict` in generated code must be a formatted `dlarray` — on every release for library-based targets, and through R2026a for `TargetLibrary="none"`. Keep the boundary shape of an existing working build. See `references/dlnetwork-codegen.md`
+- **Restart-based parameter update:** `coder.regenerateDeepLearningParameters` imposes no requirements on the entry point — preserve whatever shape the working build already uses. See `references/restart-based-parameter-update-workflow.md`
 - Do NOT use `importNetworkFromPyTorch`, `importNetworkFromTensorFlow`, or `importNetworkFromKeras` in this skill — they return a `dlnetwork` on a different path. If the user needs a `dlnetwork` for quantization, projection, pruning, or `exportNetworkToSimulink` before code generation, route to `matlab-deploy-embedded-ai` instead
 
 ## References
@@ -197,9 +231,31 @@ Ask the user to install the skill if it is not installed
   Consult when the user has a TensorFlow model but no `.tflite` file yet.
 - `references/litert-numeric-verification.md` — Verifying MEX numerics against
   MATLAB reference for LiteRT models (tolerance guidance, common mismatches).
+- `references/dlnetwork-codegen.md` — dlnetwork code generation: target
+  library selection decision tree, entry-point patterns, precision routing
+  (FP16/INT8), and configuration examples. Consult for any dlnetwork code
+  generation task.
 - `references/codegen-workflow.md` — Shared code generation steps for both
   PyTorch and LiteRT: MEX generation, MEX verification, library/executable
   targets, `coder.Constant` usage, and `coder.DeepLearningConfig` notes.
+- `references/runtime-parameter-update-workflow.md` — Native-`dlnetwork` runtime
+  parameter update via `coder.ai.enableParameterUpdate`: the `persistent`
+  design-file pattern, the `TargetLibrary="none"` requirement, how new weights
+  reach the deployed code, and the custom-layer replacement pattern. Consult when
+  the source is a `dlnetwork` whose weights must change after deployment without
+  regenerating code.
+- `references/restart-based-parameter-update-workflow.md` — Refreshing a
+  library-based build's weights after code generation with
+  `coder.regenerateDeepLearningParameters`. Consult when code is already generated
+  and only the weights changed.
+- `references/updatable-layer-compatibility.md` — Supported vs. unsupported layer
+  table for runtime parameter update and the codegen-error-driven detection
+  procedure. Consult when deciding whether a network is updatable as-is or which
+  layer is blocking codegen.
+- `references/updatable-custom-layer-remediation.md` — Step-by-step custom-layer
+  authoring to replace an unsupported learnable layer, per-layer recipes, codegen
+  gotchas, and the full constraint list. Consult whenever a network contains an
+  unsupported learnable layer.
 - `references/dnn-codegen-options.md` — DNN-INFERENCE-SPECIFIC codegen
   options: `DLTargetLibrary` / `DeepLearningConfig('none')` for the plain-C
   DL path, `LargeConstantGeneration` for serializing large DNN weights to

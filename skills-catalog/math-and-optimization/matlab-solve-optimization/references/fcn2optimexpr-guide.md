@@ -127,5 +127,6 @@ This builds one AD graph for all constraints, which is much more efficient.
 
 5. **Use `ReuseEvaluation=true`** whenever the same function output is used in multiple places (objective + constraints, or multiple constraints).
 
----
+----
 Copyright 2026 The MathWorks, Inc.
+----

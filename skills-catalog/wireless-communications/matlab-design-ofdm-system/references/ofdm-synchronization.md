@@ -66,10 +66,10 @@ assert(norm(preamTD(1:halfN) - preamTD(halfN+1:end)) < 1e-10);
 Zadoff-Chu (ZC) sequences have constant amplitude and ideal autocorrelation, making them robust for timing detection in multipath:
 
 ```matlab
-nFFT = 64; cpLen = 16;
+nFFT = 256; cpLen = 64;
 
 % Generate ZC sequence (length must be prime for constant amplitude)
-zcLen = 63; zcRoot = 25;
+zcLen = 127; zcRoot = 25;
 zcSeq = zadoffChuSeq(zcRoot, zcLen);
 
 % Map to even DFT-order subcarriers for half-symbol repetition
@@ -195,6 +195,65 @@ rxFullCorr = frequencyOffset(rxSig, sampleRate, -totalCFO_Hz);
 ```
 
 For small CFO (< 1 subcarrier spacing), integer CFO estimation is not needed.
+
+## CFO Estimation with ofdmCFOEstimate (R2026b and later)
+
+On R2026b and later, use `ofdmCFOEstimate` instead of hand-rolling Schmidl-Cox or CP-based CFO estimation. It returns the CFO estimate, a coarse timing offset, and (optionally) a CFO-compensated signal, and accepts multi-antenna input directly.
+
+```matlab
+% Signatures
+fEst = ofdmCFOEstimate(rxSignal, nfft, cplen);
+[fEst, tOffset] = ofdmCFOEstimate(rxSignal, nfft, cplen);
+[fEst, tOffset, compensatedSignal] = ofdmCFOEstimate(rxSignal, nfft, cplen);
+```
+
+- `rxSignal` — received time-domain signal. Column vector (SISO) or `[nSamples × nRx]` matrix (MIMO). One CFO is estimated for all antennas (`fEst` is a scalar): the metric sums the correlation magnitude-squared across all receive antennas, and across all `nRx × nTx` pairs when `ReferenceSignal` has `nTx` columns.
+- `nfft` — FFT length (≥ 8). `cplen` — cyclic prefix length.
+
+Options that steer usage (see `help ofdmCFOEstimate` for `SearchRange`, `OversamplingFactor`, `MaxNumSymbolsForAveraging`):
+
+| Name-Value | Default | Purpose |
+|------------|---------|---------|
+| `Output` | `"fractional"` | `"fractional"` (±0.5 SCS, CP-based), `"half-subcarrier-spacing"`, or `"total"`. Non-fractional modes require `ReferenceSignal`. |
+| `ReferenceSignal` | `[]` | Known preamble (columns = nTx); required for `"half-subcarrier-spacing"`/`"total"`. |
+| `SubcarrierSpacing` | `1` | When set, `fEst` is returned in Hz (otherwise normalized to SCS). |
+
+```matlab
+% WRONG in R2026b and later — hand-rolled CP-correlation CFO estimate
+P = sum(conj(rxSig(1:cpLen)) .* rxSig(nFFT+(1:cpLen)));
+cfoEst = angle(P)/(2*pi);
+
+% CORRECT — toolbox estimator returns the compensated signal directly
+[cfoEst_Hz, tOffset, rxComp] = ofdmCFOEstimate(rxSig, nFFT, cpLen, SubcarrierSpacing=scs);
+```
+
+Complete SISO example (estimate → compensate → demodulate):
+
+```matlab
+nFFT = 64; cpLen = 16; nSym = 20; M = 4;
+nullIdx = [1:6, 33, 60:64].';
+nActiveSC = nFFT - length(nullIdx);          % 52
+sampleRate = 1e6; scs = sampleRate/nFFT;     % 15.625 kHz
+
+data = randi([0 M-1], nActiveSC, nSym);
+txSig = ofdmmod(pskmod(data, M, InputType="integer"), nFFT, cpLen, nullIdx);
+
+% Impair: CFO of 0.3 subcarrier spacings + AWGN
+rxCFO = frequencyOffset(txSig, sampleRate, 0.3*scs);
+sigPow = 10*log10(nActiveSC/nFFT^2);
+snr_wb = convertSNR(20, "snrsc", "snr", FFTLength=nFFT, NumActiveSubcarriers=nActiveSC);
+rxSig = awgn(rxCFO, snr_wb, sigPow);
+
+% Estimate and compensate (fEst in Hz because SubcarrierSpacing is set)
+[cfoEst_Hz, tOffset, rxComp] = ofdmCFOEstimate(rxSig, nFFT, cpLen, SubcarrierSpacing=scs);
+
+% Demodulate the compensated signal
+rxData = ofdmdemod(rxComp, nFFT, cpLen, cpLen, nullIdx);
+demod  = pskdemod(rxData, M, OutputType="integer");
+[~, ber] = biterr(data(:), demod(:));
+```
+
+**Fractional vs total CFO.** The default `"fractional"` output resolves offsets within ±0.5 subcarrier spacings from the cyclic prefix. For larger offsets, supply a `ReferenceSignal` with `Output="total"`, or estimate the integer part separately (see *Integer CFO Estimation* above).
 
 ## Pilot-Based Phase Tracking
 

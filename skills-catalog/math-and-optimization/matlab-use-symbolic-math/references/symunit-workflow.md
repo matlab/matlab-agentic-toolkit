@@ -25,11 +25,11 @@ Access constants via `u = symunit`:
 | Speed of light | `u.c_0` | c in vacuum |
 | Electron mass | `u.m_e` | m_e |
 | Proton mass | `u.m_p` | m_p |
-| Elementary charge | `u.e_SI` | e |
-| Boltzmann constant | `u.kB` | k_B |
-| Gravitational constant | `u.G_SI` | G |
+| Elementary charge | `u.e` | e |
+| Boltzmann constant | `u.k_B` | k_B |
+| Gravitational constant | `u.G_c` | G |
 | Avogadro number | `u.N_A` | N_A |
-| Vacuum permittivity | `u.epsilon_0` | epsilon_0 |
+| Vacuum permittivity | `u.e_0` | epsilon_0 |
 | Vacuum permeability | `u.mu_0` | mu_0 |
 
 **Important:** Do NOT guess constant names. If unsure, check with:
@@ -107,7 +107,7 @@ dist_km = unitConvert(dist, u.km);
 
 % Get just the conversion factor
 factor = unitConversionFactor(u.mi, u.km);
-% factor = 1.609344
+% factor = 25146/15625 (exact; double(factor) = 1.609344)
 ```
 
 ## Common Mistakes
@@ -117,6 +117,8 @@ factor = unitConversionFactor(u.mi, u.km);
 | `hbar = 1.0546e-34` | Loses symbolic precision, error-prone value | `u = symunit; hbar = u.hbar;` |
 | `u.planck_constant` | Invalid name — will error | `u.hc` (Planck constant) or `u.hbar` (reduced) |
 | `u.speed_of_light` | Invalid name | `u.c_0` |
+| `u.kB` for Boltzmann | `u.kB` is the kilobit (8000 bit) — no error, silently wrong | `u.k_B` |
+| `u.G` for gravitation | `u.G` is the gauss (magnetic flux density) | `u.G_c` |
 | `newUnit('photon', 1, 'Dimension', 1)` | Too many arguments — newUnit takes exactly 2 | `newUnit('photon', 1)` |
 | `syms photon positive` for a unit | Creates a symbolic variable, not a unit | `newUnit('photon', 1)` |
 | Forgetting to refresh `symunit` after `newUnit` | New unit won't be accessible | `u = symunit;` after `newUnit(...)` |

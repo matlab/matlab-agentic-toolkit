@@ -1,0 +1,23 @@
+schema-version: 1
+license: https://www.mathworks.com/content/dam/mathworks/license/pmrl/license.md
+scope: cross-product
+version: "1.0"
+human-description: Build a GNSS receiver that acquires, tracks, decodes and positions from a signal.
+# Frame sync for GPS, QZSS and NavIC L1 uses gnssFrameSynchronizer, new in
+# R2026b; the NavIC L1 and QZSS example helpers are R2026b too. Signal-level
+# acquire and track, Galileo and NavIC L5/S also work in R2026a.
+matlab-release: ">=R2026b"
+required-tools:
+  - evaluate_matlab_code
+  - check_matlab_code
+  - run_matlab_file
+required-skills: []
+required-products:
+  - Satellite Communications Toolbox
+optional-products:
+  # Needed for the position stage (gnssconstellation, receiverposition) and for
+  # rinexread; acquisition, tracking and decode need only Satellite Communications Toolbox.
+  - Navigation Toolbox
+toolkit: matlab-agentic-toolkit
+
+# Copyright 2026 The MathWorks, Inc.

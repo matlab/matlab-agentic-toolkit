@@ -1,7 +1,5 @@
 # ODE Solving Patterns
 
-Reference patterns for solving ordinary differential equations with the Symbolic Math Toolbox, including closed-form solutions with `dsolve` and the `odeToVectorField` + `matlabFunction` + `ode45` pipeline for numeric simulation.
-
 ## Solving Differential Equations with dsolve
 
 ```matlab
@@ -70,6 +68,10 @@ title('Nonlinear ODE Solution')
 - Only works with quasi-linear ODEs (highest derivative appears linearly)
 - Cannot handle `y''(t)^2 = ...` or `sin(y''(t)) = ...`
 - Parameters can remain symbolic; pass them through `matlabFunction` with `'Vars'`
+- **For a system, the state order is `Subs`, not the order of your equations.**
+  `odeToVectorField([diff(w,t) == -u, diff(u,t,2) == -w])` returns `Subs = [u; Du; w]`.
+  Order the initial-condition vector and read the solution columns by `Subs`; initial conditions
+  in equation order are silently assigned to the wrong states.
 
 ## Parameterized ODE Solving
 
@@ -97,10 +99,24 @@ a_val = 0.5; b_val = 4;
 - **Cause**: ODE is not quasi-linear (highest derivative doesn't appear linearly).
 - **Fix**: Manually rewrite the system as a first-order system.
 
-**Issue**: `dsolve` returns complex exponentials for an underdamped system
+**Issue**: `dsolve` returns complex exponentials (or `sqrt((zeta-1)*(zeta+1))`) for an underdamped system
 - **Cause**: MATLAB preserves the complex conjugate-pair form (`exp((-a+bi)*t)`) rather than converting to sinusoidal form.
-- **Fix**: Use `real(sol)` before plotting or numeric evaluation. For a symbolic sinusoidal form, apply `rewrite(sol, 'sin')` before substituting numeric values.
+- **Fix**: Keep the `dsolve` result — do not hand-type the textbook formula. With symbolic parameters, set
+  assumptions before `dsolve`, then simplify toward real forms:
+  ```matlab
+  syms y(t) zeta wn
+  assume(zeta > 0 & zeta < 1); assumeAlso(wn > 0)
+  Dy = diff(y, t);
+  sol = dsolve(diff(y,t,2) + 2*zeta*wn*Dy + wn^2*y == 0, y(0) == 1, Dy(0) == 0);
+  sol = simplify(sol, 'Criterion', 'preferReal', 'Steps', 50);
+  % exp(-t*wn*zeta)*cos(t*wn*(1 - zeta^2)^(1/2)) + (zeta*exp(-t*wn*zeta)*sin(...))/(1 - zeta^2)^(1/2)
+  ```
+  With numeric coefficients, `real(sol)` or `rewrite(sol, 'sin')` before plotting or numeric evaluation.
+  To express the result through a specific function (e.g. Airy → Bessel), apply a custom identity with
+  pattern `subs` (R2026b+) — read `references/pattern-substitution.md`.
 
 ----
 
 Copyright 2026 The MathWorks, Inc.
+
+----
